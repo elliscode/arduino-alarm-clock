@@ -1,7 +1,7 @@
 import unittest
 
 import fakes  # noqa: F401  (sets env + sys.path)
-from alarmclock.songs import RANDOM, REST, SEED_SONG, RtttlError, compile_rtttl, to_device_string
+from alarmclock.songs import RANDOM, REST, SEED_SONG, RtttlError, compile_rtttl, compile_song, to_device_string
 
 
 class CompileRtttlTest(unittest.TestCase):
@@ -34,6 +34,23 @@ class CompileRtttlTest(unittest.TestCase):
     def test_too_many_notes(self):
         with self.assertRaises(RtttlError):
             compile_rtttl("x:d=4,o=5,b=60:" + ",".join(["c"] * 201))
+
+    def test_note_length_keeps_timing(self):
+        notes = compile_song("x:d=4,o=5,b=60:a4,p,a4", 50)
+        self.assertEqual(notes, [(440, 500), (REST, 500), (REST, 1000), (440, 500), (REST, 500)])
+        self.assertEqual(sum(ms for _, ms in notes), 3000)
+
+    def test_note_length_100_is_unchanged(self):
+        self.assertEqual(compile_song("x:d=4,o=5,b=60:a4", 100), [(440, 1000)])
+        self.assertEqual(compile_song("x:d=4,o=5,b=60:a4", None), [(440, 1000)])
+
+    def test_note_length_limits(self):
+        for bad in (10, 101, "abc"):
+            with self.subTest(bad=bad), self.assertRaises(RtttlError):
+                compile_song("x:d=4,o=5,b=60:a4", bad)
+        # 150 notes doubles past the 200 cap once rests are added
+        with self.assertRaises(RtttlError):
+            compile_song("x:d=4,o=5,b=60:" + ",".join(["c"] * 150), 50)
 
     def test_device_string(self):
         self.assertEqual(to_device_string([(440, 250), (0, 100), (-1, 50)]), "440,250,0,100,-1,50")

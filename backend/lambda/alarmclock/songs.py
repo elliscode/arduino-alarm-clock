@@ -25,6 +25,11 @@ MAX_RTTTL_LENGTH = 2000
 MAX_NAME_LENGTH = 60
 REST = 0
 RANDOM = -1
+# "Note length": what % of each note's time slot actually sounds; the rest of
+# the slot becomes a rest. 100 = legato (the board still leaves its own tiny
+# 5% gap), lower = more detached / staccato. Timing never changes.
+DEFAULT_NOTE_LENGTH = 100
+MIN_NOTE_LENGTH = 20
 
 SEMITONES = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
 VALID_DURATIONS = {1, 2, 4, 8, 16, 32}
@@ -109,6 +114,46 @@ def compile_rtttl(text):
     return notes
 
 
+def parse_note_length(value):
+    """Returns an int percent, or raises RtttlError."""
+    if value is None or value == "":
+        return DEFAULT_NOTE_LENGTH
+    try:
+        percent = int(value)
+    except (TypeError, ValueError):
+        raise RtttlError("Note length must be a number")
+    if not MIN_NOTE_LENGTH <= percent <= 100:
+        raise RtttlError(f"Note length must be {MIN_NOTE_LENGTH}-100%")
+    return percent
+
+
+def apply_note_length(notes, percent):
+    """Shortens every sounding note to percent of its slot, padding with a rest."""
+    if percent >= 100:
+        return list(notes)
+    out = []
+    for freq, ms in notes:
+        if freq == REST:
+            out.append((freq, ms))
+            continue
+        on = max(1, int(round(ms * percent / 100)))
+        out.append((freq, on))
+        if ms - on > 0:
+            out.append((REST, ms - on))
+    return out
+
+
+def compile_song(rtttl, note_length=DEFAULT_NOTE_LENGTH):
+    """RTTTL + note length → what the board actually plays. Raises RtttlError."""
+    notes = apply_note_length(compile_rtttl(rtttl), parse_note_length(note_length))
+    if len(notes) > MAX_NOTES:
+        raise RtttlError(
+            f"With that note length the song becomes {len(notes)} notes (rests count), max is {MAX_NOTES}. "
+            "Shorten the song or use 100%."
+        )
+    return notes
+
+
 def to_device_string(notes):
     return ",".join(f"{f},{ms}" for f, ms in notes)
 
@@ -147,10 +192,19 @@ def save_song_route(event, phone, body):
     if body.get("id") and get_song(song_id) is None:
         return format_response(event=event, http_code=404, body="Song not found")
     try:
-        notes = compile_rtttl(rtttl)
+        note_length = parse_note_length(body.get("note_length"))
+        notes = compile_song(rtttl, note_length)
     except RtttlError as e:
         return format_response(event=event, http_code=400, body=str(e))
-    item = {"key1": "song", "key2": song_id, "id": song_id, "name": name, "rtttl": rtttl, "updated": int(time.time())}
+    item = {
+        "key1": "song",
+        "key2": song_id,
+        "id": song_id,
+        "name": name,
+        "rtttl": rtttl,
+        "note_length": note_length,
+        "updated": int(time.time()),
+    }
     put_item(item)
     return format_response(event=event, http_code=200, body={"song": public(item), "notes": len(notes)})
 
@@ -176,7 +230,7 @@ def delete_song_route(event, phone, body):
 @authenticate
 def compile_song_route(event, phone, body):
     try:
-        notes = compile_rtttl(body.get("rtttl", ""))
+        notes = compile_song(body.get("rtttl", ""), body.get("note_length"))
     except RtttlError as e:
         return format_response(event=event, http_code=400, body=str(e))
     return format_response(event=event, http_code=200, body={"notes": [list(n) for n in notes]})

@@ -186,3 +186,7 @@ fieldset label[for] { display: block; font-weight: 600; }
 .quick-days { display: flex; gap: 6px; margin-top: 8px; }
 details.hint { margin-top: 16px; }
 code { font-family: ui-monospace, Menlo, monospace; }
+
+/* Song editor sliders */
+.slider-row input[type=range] { padding: 0; accent-color: var(--accent); }
+.slider-row .hint { font-weight: 400; }

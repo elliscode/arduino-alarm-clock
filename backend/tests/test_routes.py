@@ -97,6 +97,13 @@ class DeviceSyncTest(unittest.TestCase):
         status, _, _ = self.post("/device/command", {"command": "play", "song_id": "s_animalcrossing"})
         self.assertEqual(status, 200)
 
+    def test_note_length_reaches_device(self):
+        _, song, _ = self.post("/songs/save", {"name": "Short", "rtttl": "s:d=4,o=5,b=60:a4", "note_length": 50})
+        self.assertEqual(song["song"]["note_length"], 50)
+        self.post("/settings/save", {"settings": {"default_song_id": song["song"]["id"]}})
+        _, body, _ = self.sync()
+        self.assertEqual(body["songs"][song["song"]["id"]], "440,500,0,500")
+
     def test_bad_key(self):
         self.assertEqual(call("/device/sync", {"device_key": "wrong"}, origin=None)[0], 403)
 

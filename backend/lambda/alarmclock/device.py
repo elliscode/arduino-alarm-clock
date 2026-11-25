@@ -14,7 +14,7 @@ from .overrides import list_overrides
 from .resolver import resolve_dates, resolve_window, utc_offset_seconds
 from .rules import list_rules
 from .settings import get_settings
-from .songs import compile_rtttl, get_song, list_songs, RtttlError, to_device_string
+from .songs import compile_song, get_song, list_songs, RtttlError, to_device_string
 from .utils import (
     authenticate,
     device_key_valid,
@@ -101,7 +101,8 @@ def sync_route(event):
     device_songs = {}
     for song_id in chosen:
         try:
-            device_songs[song_id] = to_device_string(compile_rtttl(songs_by_id[song_id]["rtttl"]))
+            song = songs_by_id[song_id]
+            device_songs[song_id] = to_device_string(compile_song(song["rtttl"], song.get("note_length")))
         except RtttlError:
             pass  # saved songs are validated on save; this is belt and braces
     if default_id not in device_songs:

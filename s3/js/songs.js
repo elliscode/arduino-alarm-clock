@@ -13,7 +13,7 @@ function renderSongs() {
   for (const song of shared.songs) {
     const isDefault = song.id === shared.settings.default_song_id;
     const actions = el('div', { class: 'button-row' },
-      el('button', { type: 'button', class: 'small secondary', onclick: (e) => { e.stopPropagation(); previewRtttl(song.rtttl); } }, '▶'),
+      el('button', { type: 'button', class: 'small secondary', onclick: (e) => { e.stopPropagation(); previewRtttl(song.rtttl, song.note_length); } }, '▶'),
       el('button', { type: 'button', class: 'small secondary', onclick: (e) => { e.stopPropagation(); playOnClock(song.id); } }, '🔔'));
     if (!isDefault) {
       actions.append(el('button', { type: 'button', class: 'small secondary', onclick: (e) => { e.stopPropagation(); makeDefault(song.id); } }, 'Make default'));
@@ -31,14 +31,16 @@ function openSong(song) {
   document.getElementById('song-name').value = song ? song.name : '';
   document.getElementById('song-rtttl').value = song ? song.rtttl : 'New song:d=4,o=5,b=120:c,e,g,2c6';
   document.getElementById('song-check').textContent = '';
+  document.getElementById('song-note-length').value = song && song.note_length ? song.note_length : 100;
+  syncSlidersFromText();
   document.getElementById('song-delete').classList.toggle('hidden', !song);
   document.getElementById('song-play-clock').disabled = !song;
   document.getElementById('song-play-clock').title = song ? '' : 'Save the song first';
   document.getElementById('song-dialog').showModal();
 }
 
-async function compileRtttl(rtttl) {
-  const result = await api('/songs/compile', { rtttl });
+async function compileRtttl(rtttl, noteLength = currentNoteLength()) {
+  const result = await api('/songs/compile', { rtttl, note_length: noteLength });
   const check = document.getElementById('song-check');
   if (!result.ok) {
     check.textContent = result.body.message;
@@ -47,15 +49,16 @@ async function compileRtttl(rtttl) {
   }
   const notes = result.body.notes;
   const seconds = notes.reduce((sum, [, ms]) => sum + ms, 0) / 1000;
-  check.textContent = `${notes.length} notes, ${seconds.toFixed(1)} s per loop`;
+  const sounding = notes.filter(([f]) => f !== 0).length;
+  check.textContent = `${sounding} notes, ${seconds.toFixed(1)} s per loop`;
   check.classList.remove('error');
   return notes;
 }
 
 // Square wave through Web Audio, close to the clock's piezo/speaker sound.
-async function previewRtttl(rtttl) {
+async function previewRtttl(rtttl, noteLength) {
   stopPreview();
-  const notes = await compileRtttl(rtttl);
+  const notes = await compileRtttl(rtttl, noteLength);
   if (!notes) return;
   const ctx = new AudioContext();
   const gain = ctx.createGain();
@@ -103,19 +106,65 @@ function refreshAfterSongChange() {
   refreshStatus();
 }
 
+// --- Tempo + note length sliders ------------------------------------------
+// Tempo lives in the RTTTL text itself (b=...), so the slider just rewrites
+// that number; the text stays the one source of truth.
+const TEMPO_RE = /(:[^:]*?\bb\s*=\s*)(\d+)/i;
+
+function currentNoteLength() {
+  return Number(document.getElementById('song-note-length').value);
+}
+
+function readTempo(text) {
+  const m = text.match(TEMPO_RE);
+  return m ? Number(m[2]) : 63; // RTTTL's default when b= is missing
+}
+
+function writeTempo(text, bpm) {
+  if (TEMPO_RE.test(text)) return text.replace(TEMPO_RE, `$1${bpm}`);
+  // No b= yet: add it to the defaults section (between the first two colons).
+  const parts = text.split(':');
+  if (parts.length !== 3) return text;
+  parts[1] = parts[1].trim() ? `${parts[1].trim()},b=${bpm}` : `b=${bpm}`;
+  return parts.join(':');
+}
+
+function syncSlidersFromText() {
+  const tempo = Math.min(300, Math.max(40, readTempo(document.getElementById('song-rtttl').value)));
+  document.getElementById('song-tempo').value = tempo;
+  document.getElementById('song-tempo-value').textContent = `${readTempo(document.getElementById('song-rtttl').value)} BPM`;
+  document.getElementById('song-note-length-value').textContent = `${currentNoteLength()}%`;
+}
+
+function scheduleCompile() {
+  clearTimeout(compileTimer);
+  compileTimer = setTimeout(() => compileRtttl(document.getElementById('song-rtttl').value), 400);
+}
+
+document.getElementById('song-tempo').addEventListener('input', (e) => {
+  const textarea = document.getElementById('song-rtttl');
+  textarea.value = writeTempo(textarea.value, e.target.value);
+  syncSlidersFromText();
+  scheduleCompile();
+});
+document.getElementById('song-note-length').addEventListener('input', () => {
+  syncSlidersFromText();
+  scheduleCompile();
+});
+
 document.getElementById('new-song').addEventListener('click', () => openSong(null));
 document.getElementById('song-cancel').addEventListener('click', () => {
   stopPreview();
   document.getElementById('song-dialog').close();
 });
 document.getElementById('song-preview').addEventListener('click', () =>
-  previewRtttl(document.getElementById('song-rtttl').value));
+  previewRtttl(document.getElementById('song-rtttl').value, currentNoteLength()));
 document.getElementById('song-play-clock').addEventListener('click', () => editingSong && playOnClock(editingSong.id));
 
 let compileTimer = null;
-document.getElementById('song-rtttl').addEventListener('input', (e) => {
-  clearTimeout(compileTimer);
-  compileTimer = setTimeout(() => compileRtttl(e.target.value), 600);
+document.getElementById('song-rtttl').addEventListener('input', () => {
+  syncSlidersFromText();
+  scheduleCompile();
 });
 
 document.getElementById('song-form').addEventListener('submit', async (event) => {
@@ -124,6 +173,7 @@ document.getElementById('song-form').addEventListener('submit', async (event) =>
     id: editingSong ? editingSong.id : undefined,
     name: document.getElementById('song-name').value,
     rtttl: document.getElementById('song-rtttl').value,
+    note_length: currentNoteLength(),
   });
   if (!result.ok) {
     document.getElementById('song-check').textContent = result.body.message;
