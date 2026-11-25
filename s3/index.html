@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alarm Clock</title>
+  <link rel="icon" href="img/favicon.svg?v=1" type="image/svg+xml">
+  <meta name="description" content="Set the alarms on my Arduino alarm clock: weekly schedule, calendar overrides and songs.">
+  <!-- og:image must be an absolute URL -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Alarm Clock">
+  <meta property="og:title" content="Alarm Clock">
+  <meta property="og:description" content="Set the alarms on my Arduino alarm clock: weekly schedule, calendar overrides and songs.">
+  <meta property="og:url" content="https://alarm.elliscode.com/">
+  <meta property="og:image" content="https://alarm.elliscode.com/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="css/stylesheet.css?v=1.0.0">
+</head>
+<body>
+  <!-- Login: phone → SMS code → cookie, same flow as foursure's admin.html -->
+  <main id="login" class="login hidden">
+    <h1>Alarm Clock</h1>
+    <form id="phone-form" class="card">
+      <label for="phone">Phone number</label>
+      <input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="5555550100" maxlength="10" required>
+      <button type="submit">Text me a code</button>
+    </form>
+    <form id="code-form" class="card hidden">
+      <label for="code">6 digit code</label>
+      <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+      <button type="submit">Log in</button>
+      <button type="button" class="link" id="change-phone">Use a different number</button>
+    </form>
+    <p id="login-message" class="message"></p>
+  </main>
+
+  <div id="app" class="hidden">
+    <header class="status-bar">
+      <div class="status-line">
+        <span id="status-dot" class="dot"></span>
+        <span id="status-text">Loading…</span>
+      </div>
+      <div id="next-alarm" class="next-alarm"></div>
+      <button id="stop-button" class="stop">Stop ringing</button>
+    </header>
+
+    <nav class="tabs">
+      <button data-tab="calendar" class="active">Calendar</button>
+      <button data-tab="schedule">Schedule</button>
+      <button data-tab="songs">Songs</button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+
+    <p id="app-message" class="message"></p>
+
+    <section id="tab-calendar" class="tab">
+      <div class="calendar-head">
+        <button id="prev-month" aria-label="Previous month">‹</button>
+        <h2 id="month-label"></h2>
+        <button id="next-month" aria-label="Next month">›</button>
+        <button id="today-button" class="small">Today</button>
+      </div>
+      <div class="calendar-grid" id="calendar-weekdays"></div>
+      <div class="calendar-grid" id="calendar-grid"></div>
+      <p class="hint">Tap a day to skip it, change its alarms, or add a one-off.</p>
+    </section>
+
+    <section id="tab-schedule" class="tab hidden">
+      <div class="section-head">
+        <h2>Weekly schedule</h2>
+        <button id="new-rule">+ New alarm</button>
+      </div>
+      <div id="rules-list"></div>
+    </section>
+
+    <section id="tab-songs" class="tab hidden">
+      <div class="section-head">
+        <h2>Songs</h2>
+        <button id="new-song">+ New song</button>
+      </div>
+      <div id="songs-list"></div>
+      <details class="hint">
+        <summary>How do I write a song?</summary>
+        <p>Songs use <strong>RTTTL</strong>, the old Nokia ringtone format. Search "RTTTL" plus a song name and paste one in.</p>
+        <p><code>name:d=4,o=5,b=120:c,e,g,8c6,2p</code>. After the name: <code>d</code> default note length, <code>o</code> default octave, <code>b</code> tempo (BPM). Each note is <code>[length][note][#][.][octave]</code>: lengths 1, 2, 4, 8, 16, 32; <code>p</code> is a rest; <code>.</code> makes it 1.5× longer. Extra for this clock: <code>r</code> plays a random note.</p>
+      </details>
+    </section>
+
+    <section id="tab-settings" class="tab hidden">
+      <h2>Settings</h2>
+      <form id="settings-form" class="card">
+        <label for="timezone">Time zone</label>
+        <select id="timezone"></select>
+        <label for="default-song">Default song</label>
+        <select id="default-song"></select>
+        <label for="max-ring">Stop ringing after (minutes)</label>
+        <input id="max-ring" type="number" min="1" max="60">
+        <label for="poll">Clock checks in every (seconds)</label>
+        <input id="poll" type="number" min="30" max="3600">
+        <p class="hint">Changes on this site reach the clock on its next check-in. While ringing it checks every 10 seconds.</p>
+        <button type="submit">Save settings</button>
+      </form>
+      <button id="logout" class="link">Log out</button>
+    </section>
+  </div>
+
+  <!-- Day editor (calendar) -->
+  <dialog id="day-dialog">
+    <form method="dialog" class="dialog-body" id="day-form">
+      <h3 id="day-title"></h3>
+      <div id="day-alarms"></div>
+      <div id="day-overrides"></div>
+      <p id="day-message" class="hint"></p>
+      <fieldset>
+        <legend>Change this day</legend>
+        <label><input type="radio" name="mode" value="skip"> Skip, no alarms</label>
+        <label><input type="radio" name="mode" value="replace"> Replace with these alarms</label>
+        <label><input type="radio" name="mode" value="add"> Add a one-off alarm</label>
+        <div id="override-alarms"></div>
+        <button type="button" id="add-override-alarm" class="small hidden">+ another time</button>
+        <label for="override-note">Note (optional)</label>
+        <input id="override-note" maxlength="100" placeholder="Holiday">
+      </fieldset>
+      <div class="dialog-actions">
+        <button type="button" value="cancel" id="day-cancel" class="secondary">Close</button>
+        <button type="button" id="day-save" disabled>Save change</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Rule editor (schedule) -->
+  <dialog id="rule-dialog">
+    <form class="dialog-body" id="rule-form">
+      <h3 id="rule-title">Alarm</h3>
+      <label for="rule-name">Name</label>
+      <input id="rule-name" maxlength="60" placeholder="Work days">
+      <label for="rule-time">Time</label>
+      <input id="rule-time" type="time" required>
+      <span class="label">Days</span>
+      <div class="days" id="rule-days"></div>
+      <div class="quick-days">
+        <button type="button" class="small secondary" data-days="0,1,2,3,4,5,6">Every day</button>
+        <button type="button" class="small secondary" data-days="0,1,2,3,4">Weekdays</button>
+        <button type="button" class="small secondary" data-days="5,6">Weekends</button>
+      </div>
+      <label for="rule-song">Song</label>
+      <select id="rule-song"></select>
+      <label class="inline"><input type="checkbox" id="rule-enabled" checked> Enabled</label>
+      <div class="dialog-actions">
+        <button type="button" id="rule-delete" class="danger">Delete</button>
+        <button type="button" id="rule-cancel" class="secondary">Cancel</button>
+        <button type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Song editor -->
+  <dialog id="song-dialog">
+    <form class="dialog-body" id="song-form">
+      <h3>Song</h3>
+      <label for="song-name">Name</label>
+      <input id="song-name" maxlength="60" required>
+      <label for="song-rtttl">RTTTL</label>
+      <textarea id="song-rtttl" rows="5" spellcheck="false" required></textarea>
+      <p id="song-check" class="hint"></p>
+      <div class="button-row">
+        <button type="button" id="song-preview" class="secondary">▶ Preview here</button>
+        <button type="button" id="song-play-clock" class="secondary">🔔 Play on clock</button>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="song-delete" class="danger">Delete</button>
+        <button type="button" id="song-cancel" class="secondary">Cancel</button>
+        <button type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/api.js?v=1.0.0"></script>
+  <script src="js/login.js?v=1.0.0"></script>
+  <script src="js/status.js?v=1.0.0"></script>
+  <script src="js/calendar.js?v=1.0.1"></script>
+  <script src="js/schedule.js?v=1.0.0"></script>
+  <script src="js/songs.js?v=1.0.0"></script>
+  <script src="js/settings.js?v=1.0.0"></script>
+  <script src="js/app.js?v=1.0.0"></script>
+</body>
+</html>

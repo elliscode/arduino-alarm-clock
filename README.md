@@ -1,25 +1,60 @@
 # Arduino WiFi Alarm Clock
 
-This project uses an Arduino&reg; UNO R4 WiFi and synchronizes to the internet to get the current time. This **does not** require a real time clock module since it synchronizes with the internet every hour.
+An alarm clock built on an Arduino® UNO R4 WiFi. You set its alarms from a small website, which is behind an SMS login. The site has:
+- a weekly/daily schedule
+- a calendar for skipping days, changing a day's alarms, or adding one-offs
+- per-alarm songs that you can change at any time
 
-## Required Libraries
+The board gets the time from NTP and shows it on its LED matrix. Every few minutes it asks the server what's coming up, then plays those alarms through a speaker.
 
+## Repo layout
+
+| Folder | What |
+|---|---|
+| [`arduino/alarm-clock/`](arduino/alarm-clock) | Firmware. Open `alarm-clock.ino` in the Arduino IDE. |
+| [`backend/`](backend) | Python Lambda: API, schedule resolver, SMS login. See [`backend/README.md`](backend/README.md). |
+| [`s3/`](s3) | The website. Plain HTML/JS, no build step. |
+| [`DEPLOYMENT_STEPS.md`](DEPLOYMENT_STEPS.md) | AWS setup checklist and release steps |
+
+## How it fits together
+
+```
+ phone/browser ──HTTPS──► CloudFront ──► S3 (s3/ site)
+       │
+       └──POST + cookie──► API Gateway ──► Lambda ──► DynamoDB
+                                             │  └──► SQS ──► Twilio Lambda ──► SMS login code
+ Arduino ──HTTPS POST /device/sync (device key)─┘
+```
+
+The server does all the scheduling work. It combines your rules and overrides with the time zone, handles DST, and sends the board a list of UTC times for the next 36 hours. Each song arrives already converted to frequency/duration pairs. The board's only jobs are keeping time, drawing the display, playing notes and checking in.
+
+## Features
+
+- **Schedule**: weekly rules ("Weekdays 5:45", "Every day 7:00"), each with its own song, and each can be switched on or off.
+- **Calendar**: a month view of what will actually ring. Tap a day to skip it, replace its alarms, or add a one-off.
+- **Songs**: written in [RTTTL](https://en.wikipedia.org/wiki/Ring_Tone_Text_Transfer_Language) (the old Nokia ringtone format; you can find almost anything by searching "<song> RTTTL"). You can preview a song in the browser, play it on the clock with one button, and pick a default song. An extra `r` note plays a random pitch.
+- **Stop ringing** from the website. While ringing, the clock checks in between passes of the song (about every 10 s). You can also wire an optional button to D2.
+- **Status**: when the clock last checked in, whether it's ringing, and the next alarm.
+- **DST and time zones** are handled automatically.
+- **Limits and fallbacks**: alarms stop after a maximum ring time (default 20 minutes). If the clock was offline at alarm time, it rings for whatever is left of the window once it notices.
+
+## Hardware
+
+- Arduino UNO R4 WiFi
+- An 8 Ω speaker between GND and pin 3
+- Optional: a momentary button between D2 and GND for dismissing alarms. Set `USE_BUTTON 1` in `config.h` if you add one.
+
+## Libraries
+
+From the Arduino Library Manager:
 - [NTPClient](https://github.com/arduino-libraries/NTPClient)
-- [RTC](https://github.com/cvmanjoo/RTC)
+- [ArduinoJson](https://arduinojson.org/) 7.x
+- [ArduinoHttpClient](https://github.com/arduino-libraries/ArduinoHttpClient)
 
-## Required hardware
+WiFiS3 and Arduino_LED_Matrix come with the UNO R4 board package.
 
-- 8ohm speaker connected to ground pin and analog pin 3
+## Limitations
 
-## What this does
-
-- Makes your arduino into an alarm clock
-- Plays an alarm off of analog pin 3
-- Synchronizes with daylight savings time automatically
-- Max alarm time (defaults to 20 minutes)
-
-## Features I want to implement
-
-- Web interface to set alarms on and off, set time zone, etc.
-- Set multiple alarms in one day
-- More songs
+- The schedule is held in RAM only. If the power goes out *and* the internet is down when the board comes back, it has no alarms until it can reach the server.
+- Each check-in over HTTPS takes a second or two. While ringing, check-ins happen only between passes of the song, so each one shows up as a slightly longer gap before the song repeats instead of a stall mid-tune.
+- A change made on the site reaches the clock on its next check-in. That's every 5 minutes by default, and you can change the interval in Settings.

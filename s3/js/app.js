@@ -1,0 +1,21 @@
+function showTab(name) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('hidden', t.id !== `tab-${name}`));
+}
+
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+async function startApp() {
+  showApp();
+  await loadShared();
+  renderSongs();
+  renderSettings();
+  await loadRules();
+  loadCalendar();
+  startStatusPolling();
+}
+
+(async () => {
+  if (await checkLoggedIn()) startApp();
+  else showLogin();
+})();

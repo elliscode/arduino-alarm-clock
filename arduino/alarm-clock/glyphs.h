@@ -1,4 +1,11 @@
-const uint32_t test_screen[] = 	{
+#pragma once
+#include <stdint.h>
+
+// LED matrix frames (12x8, 3 x uint32_t per frame, row-major from the MSB).
+// The clock is mounted rotated, so the digits are drawn sideways.
+// Combine one glyph per position with | to build a time frame.
+
+const uint32_t boot_screen[] = 	{
 		0xeab8a,
 		0x2eab8a98,
 		0xa9eab000

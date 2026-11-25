@@ -50,3 +50,16 @@ modules.order
 Module.symvers
 Mkfile.old
 dkms.conf
+
+arduino_secrets.h
+# Arduino secrets (copy arduino/alarm-clock/arduino_secrets.h.example)
+arduino_secrets.h
+
+# Lambda release zips (backend/release.sh)
+lambda-release-*.zip
+
+# Python
+__pycache__/
+.venv/
+
+.DS_Store

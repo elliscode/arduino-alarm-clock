@@ -1,0 +1,109 @@
+"""Turns rules + overrides + a time zone into concrete alarm instants.
+
+Pure functions only (no DynamoDB) so they're easy to unit test.
+
+Rules:    {"id", "name", "days": [0..6, Mon=0], "time": "HH:MM", "song_id", "enabled"}
+Override: {"id", "date": "YYYY-MM-DD", "mode": "skip"|"replace"|"add", "alarms": [{"time", "song_id"}]}
+
+Per local date:
+  - start with every enabled rule whose days include that weekday
+  - any "skip" or "replace" override on that date drops all rule alarms
+  - "replace" and "add" overrides then contribute their own alarms
+So "skip" is just "replace with nothing", kept separate so the calendar can
+show it plainly.
+"""
+
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+
+def parse_hhmm(value):
+    hh, mm = value.split(":")
+    hh, mm = int(hh), int(mm)
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        raise ValueError(f"Bad time {value}")
+    return time(hh, mm)
+
+
+def pick_song(song_id, valid_song_ids, default_song_id):
+    return song_id if song_id in valid_song_ids else default_song_id
+
+
+def alarms_for_date(d, rules, overrides, valid_song_ids, default_song_id):
+    """Alarms on one local date: [{"id", "date", "time", "song_id", "source", "label"}], sorted by time."""
+    day_overrides = [o for o in overrides if o.get("date") == d.isoformat()]
+    drop_rules = any(o.get("mode") in ("skip", "replace") for o in day_overrides)
+    alarms = []
+    if not drop_rules:
+        for rule in rules:
+            if rule.get("enabled", True) and d.weekday() in rule.get("days", []):
+                alarms.append(
+                    {
+                        "id": f"{rule['id']}@{d.isoformat()}",
+                        "time": rule["time"],
+                        "song_id": pick_song(rule.get("song_id"), valid_song_ids, default_song_id),
+                        "source": "rule",
+                        "label": rule.get("name", ""),
+                    }
+                )
+    for o in day_overrides:
+        if o.get("mode") not in ("replace", "add"):
+            continue
+        for i, a in enumerate(o.get("alarms", [])):
+            alarms.append(
+                {
+                    "id": f"{o['id']}.{i}@{d.isoformat()}",
+                    "time": a["time"],
+                    "song_id": pick_song(a.get("song_id"), valid_song_ids, default_song_id),
+                    "source": o["mode"],
+                    "label": o.get("note", ""),
+                }
+            )
+    for a in alarms:
+        a["date"] = d.isoformat()
+    return sorted(alarms, key=lambda a: a["time"])
+
+
+def local_to_epoch(d, hhmm, tz):
+    # fold=0: on the fall-back day a 1:30 alarm fires on the *first* 1:30. On
+    # the spring-forward day a nonexistent 2:30 resolves to 3:30 local (zoneinfo
+    # applies the pre-transition offset), so the alarm still rings, an hour late
+    # in wall-clock terms but never skipped.
+    local = datetime.combine(d, parse_hhmm(hhmm), tzinfo=tz)
+    return int(local.astimezone(timezone.utc).timestamp())
+
+
+def resolve_window(start_epoch, end_epoch, tz_name, rules, overrides, valid_song_ids, default_song_id):
+    """Every alarm with start_epoch <= at < end_epoch, each with an "at" epoch, sorted."""
+    tz = ZoneInfo(tz_name)
+    first = datetime.fromtimestamp(start_epoch, tz).date() - timedelta(days=1)
+    last = datetime.fromtimestamp(end_epoch, tz).date() + timedelta(days=1)
+    out = []
+    d = first
+    while d <= last:
+        for a in alarms_for_date(d, rules, overrides, valid_song_ids, default_song_id):
+            at = local_to_epoch(d, a["time"], tz)
+            if start_epoch <= at < end_epoch:
+                out.append({**a, "at": at})
+        d += timedelta(days=1)
+    return sorted(out, key=lambda a: a["at"])
+
+
+def resolve_dates(from_date, to_date, rules, overrides, valid_song_ids, default_song_id):
+    """{"YYYY-MM-DD": [alarms]} for every local date in [from_date, to_date] — for the calendar."""
+    out = {}
+    d = from_date
+    while d <= to_date:
+        out[d.isoformat()] = alarms_for_date(d, rules, overrides, valid_song_ids, default_song_id)
+        d += timedelta(days=1)
+    return out
+
+
+def utc_offset_seconds(epoch, tz_name):
+    return int(datetime.fromtimestamp(epoch, ZoneInfo(tz_name)).utcoffset().total_seconds())
+
+
+def parse_date(value):
+    return date.fromisoformat(value)

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A calendar day like "today" on the site: blue outline, a date mark, and
+       three alarm pills (one weekly rule, two one-offs). -->
+  <rect x="3" y="3" width="58" height="58" rx="11" fill="#ffffff" stroke="#2f6fde" stroke-width="5"/>
+  <rect x="12" y="11" width="14" height="7" rx="2" fill="#1d1d1f"/>
+  <rect x="12" y="23" width="40" height="8" rx="4" fill="#2f6fde"/>
+  <rect x="12" y="35" width="34" height="8" rx="4" fill="#8e44c9"/>
+  <rect x="12" y="47" width="34" height="8" rx="4" fill="#8e44c9"/>
+</svg>

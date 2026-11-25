@@ -1,3 +1,5 @@
+#pragma once
+
 #define NOTE_B0 31
 
 #define NOTE_C1 33
@@ -176,6 +178,4 @@
 
 #define NOTE_DS8 4978
 
-#define END -1
 
-#define RANDOM -2

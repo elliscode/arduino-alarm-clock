@@ -1,0 +1,35 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AlarmClockTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:Query"
+      ],
+      "Resource": "arn:aws:dynamodb:us-east-1:646933935516:table/arduino-alarm-clock"
+    },
+    {
+      "Sid": "SendLoginSms",
+      "Effect": "Allow",
+      "Action": "sqs:SendMessage",
+      "Resource": "arn:aws:sqs:us-east-1:646933935516:YOUR-SMS-QUEUE-NAME"
+    },
+    {
+      "Sid": "Logs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": [
+        "arn:aws:logs:us-east-1:646933935516:log-group:/aws/lambda/arduino-alarm-clock-api",
+        "arn:aws:logs:us-east-1:646933935516:log-group:/aws/lambda/arduino-alarm-clock-api:*"
+      ]
+    }
+  ]
+}
