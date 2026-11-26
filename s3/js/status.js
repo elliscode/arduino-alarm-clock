@@ -1,5 +1,7 @@
-// Top bar: is the clock online, what's next, and a Stop button.
+// Top bar: is the clock online, what's next, and a Stop button. The Clock tab
+// (clock.js) renders from the same /status result.
 let statusTimer = null;
+let lastStatus = null;
 
 function relativeTime(seconds) {
   if (seconds < 60) return 'just now';
@@ -8,9 +10,16 @@ function relativeTime(seconds) {
   return `${Math.round(seconds / 86400)} days ago`;
 }
 
+function describeAlarmDay(alarm) {
+  const [y, m, d] = alarm.date.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
 async function refreshStatus() {
   const result = await api('/status');
   if (!result.ok) return;
+  lastStatus = result.body;
+  lastStatus.receivedAt = Date.now();
   const { now, device, online, next_alarm: next } = result.body;
   const dot = document.getElementById('status-dot');
   const text = document.getElementById('status-text');
@@ -28,21 +37,22 @@ async function refreshStatus() {
 
   const nextEl = document.getElementById('next-alarm');
   if (next) {
-    const [y, m, d] = next.date.split('-').map(Number);
-    const day = new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-    nextEl.textContent = `Next: ${day} ${formatTime(next.time)} · ${next.song_name}`;
+    nextEl.textContent = `Next: ${describeAlarmDay(next)} ${formatTime(next.time)} · ${next.song_name}`;
   } else {
     nextEl.textContent = 'No alarms in the next week';
   }
+  renderClockStatus();
 }
 
 function startStatusPolling() {
   clearInterval(statusTimer);
   refreshStatus();
-  statusTimer = setInterval(() => { if (!document.hidden) refreshStatus(); }, 15000);
+  statusTimer = setInterval(() => { if (!document.hidden) refreshStatus(); }, 10000);
 }
 
-document.getElementById('stop-button').addEventListener('click', async () => {
+async function stopRinging() {
   const result = await api('/device/command', { command: 'stop' });
   showMessage(result.body.message, !result.ok);
-});
+}
+
+document.getElementById('stop-button').addEventListener('click', stopRinging);

@@ -1,4 +1,7 @@
+import time
 import unittest
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import fakes
 from fakes import call, login
@@ -132,6 +135,76 @@ class DeviceSyncTest(unittest.TestCase):
         _, body, _ = self.post("/status")
         self.assertTrue(body["online"])
         self.assertEqual(body["device"]["ringing"], "r_x@2026-11-24")
+
+
+class SnoozeTest(unittest.TestCase):
+    def setUp(self):
+        fakes.install()
+        self.cookie, self.csrf = login()
+
+    def post(self, path, body=None):
+        return call(path, {"csrf": self.csrf, **(body or {})}, cookie=self.cookie)
+
+    def sync(self, **extra):
+        return call("/device/sync", {"device_key": "test-device-key", "firmware": "2.0.0", **extra}, origin=None)
+
+    def snoozes(self, body):
+        return [a for a in body["alarms"] if a["id"].startswith("z_")]
+
+    def test_bad_minutes(self):
+        self.assertEqual(self.post("/snooze", {"minutes": 7})[0], 400)
+        self.assertEqual(self.post("/snooze", {"minutes": "5"})[0], 400)
+
+    def test_snooze_while_idle_adds_alarm_without_stop(self):
+        now = int(time.time())
+        status, body, _ = self.post("/snooze", {"minutes": 10})
+        self.assertEqual(status, 200)
+        self.assertFalse(body["stopped"])
+        self.assertAlmostEqual(body["at"], now + 600, delta=5)
+        _, synced, _ = self.sync()
+        self.assertIsNone(synced["command"])
+        [alarm] = self.snoozes(synced)
+        self.assertEqual(alarm["at"], body["at"])
+        self.assertEqual(alarm["song"], "s_animalcrossing")
+
+    def test_snooze_while_ringing_stops_it(self):
+        self.sync(ringing="r_x@2026-11-24")
+        _, body, _ = self.post("/snooze", {"minutes": 5})
+        self.assertTrue(body["stopped"])
+        _, synced, _ = self.sync()
+        self.assertEqual(synced["command"], {"type": "stop"})
+        self.assertEqual(len(self.snoozes(synced)), 1)
+
+    def test_snooze_keeps_ringing_alarms_song(self):
+        _, song, _ = self.post("/songs/save", {"name": "Beep", "rtttl": "beep:d=4,o=5,b=120:c"})
+        song_id = song["song"]["id"]
+        # A one-off for "now" in the clock's time zone, so it's what's ringing.
+        _, status, _ = self.post("/status")
+        local = datetime.fromtimestamp(status["now"], ZoneInfo(status["settings"]["timezone"]))
+        _, saved, _ = self.post(
+            "/overrides/save",
+            {"date": local.date().isoformat(), "mode": "add", "alarms": [{"time": local.strftime("%H:%M"), "song_id": song_id}]},
+        )
+        ringing_id = f'{saved["override"]["id"]}.0@{local.date().isoformat()}'
+        self.sync(ringing=ringing_id)
+        self.post("/snooze", {"minutes": 5})
+        _, synced, _ = self.sync()
+        self.assertEqual(self.snoozes(synced)[0]["song"], song_id)
+
+    def test_snooze_again_replaces_and_cancel_clears(self):
+        self.post("/snooze", {"minutes": 5})
+        _, second, _ = self.post("/snooze", {"minutes": 30})
+        _, synced, _ = self.sync()
+        self.assertEqual([a["at"] for a in self.snoozes(synced)], [second["at"]])
+        _, status, _ = self.post("/status")
+        self.assertEqual(status["snooze"]["at"], second["at"])
+        self.assertEqual(status["next_alarm"]["source"], "snooze")
+        self.assertNotIn("pending_command", status["device"])
+        self.assertEqual(self.post("/snooze/cancel")[0], 200)
+        _, synced, _ = self.sync()
+        self.assertEqual(self.snoozes(synced), [])
+        _, status, _ = self.post("/status")
+        self.assertIsNone(status["snooze"])
 
 
 if __name__ == "__main__":

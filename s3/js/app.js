@@ -13,6 +13,7 @@ async function startApp() {
   await loadRules();
   loadCalendar();
   startStatusPolling();
+  startClock();
 }
 
 (async () => {

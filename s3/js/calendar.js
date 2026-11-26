@@ -94,7 +94,7 @@ function openDay(key, message = '') {
   document.getElementById('override-alarms').innerHTML = '';
   addOverrideAlarmRow();
   updateOverrideMode();
-  document.getElementById('day-dialog').showModal();
+  openDialog('day-dialog');
 }
 
 function addOverrideAlarmRow(time = '07:00', songId = '') {
@@ -132,7 +132,7 @@ async function saveOverride() {
     note: document.getElementById('override-note').value,
   });
   if (!result.ok) return showMessage(result.body.message);
-  document.getElementById('day-dialog').close();
+  closeDialog('day-dialog');
   await loadCalendar();
   refreshStatus();
 }
@@ -162,4 +162,4 @@ document.getElementById('today-button').addEventListener('click', () => {
 document.querySelectorAll('#day-form input[name=mode]').forEach(r => r.addEventListener('change', updateOverrideMode));
 document.getElementById('add-override-alarm').addEventListener('click', () => addOverrideAlarmRow());
 document.getElementById('day-save').addEventListener('click', saveOverride);
-document.getElementById('day-cancel').addEventListener('click', () => document.getElementById('day-dialog').close());
+document.getElementById('day-cancel').addEventListener('click', () => closeDialog('day-dialog'));

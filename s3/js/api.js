@@ -95,3 +95,46 @@ function el(tag, attrs = {}, ...children) {
   node.append(...children);
   return node;
 }
+
+// <dialog>/showModal() only arrived in Gecko 98, so KaiOS (Gecko 84) gets a
+// fallback: the dialog is shown in normal page flow with the app hidden
+// behind it (KaiOS only scrolls reliably at the document level, so no fixed
+// overlay). A history entry is pushed so the phone's Back key closes it
+// instead of leaving the site.
+const nativeDialogs = typeof HTMLDialogElement === 'function' && 'showModal' in HTMLDialogElement.prototype;
+let fallbackDialog = null;
+
+function openDialog(id) {
+  const dialog = document.getElementById(id);
+  if (nativeDialogs) {
+    if (!dialog.open) dialog.showModal();
+    return;
+  }
+  if (fallbackDialog === dialog) return;
+  if (fallbackDialog) hideFallbackDialog();
+  fallbackDialog = dialog;
+  dialog.setAttribute('open', '');
+  document.body.classList.add('dialog-open');
+  window.scrollTo(0, 0);
+  history.pushState({ dialog: id }, '');
+}
+
+function closeDialog(id) {
+  const dialog = document.getElementById(id);
+  if (nativeDialogs) {
+    if (dialog.open) dialog.close();
+    return;
+  }
+  if (fallbackDialog !== dialog) return;
+  hideFallbackDialog();
+  if (history.state && history.state.dialog === id) history.back();
+}
+
+function hideFallbackDialog() {
+  if (!fallbackDialog) return;
+  fallbackDialog.removeAttribute('open');
+  fallbackDialog = null;
+  document.body.classList.remove('dialog-open');
+}
+
+window.addEventListener('popstate', hideFallbackDialog);

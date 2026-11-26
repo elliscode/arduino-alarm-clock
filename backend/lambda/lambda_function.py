@@ -1,7 +1,14 @@
 import base64
 import traceback
 
-from alarmclock.device import command_route, preview_route, status_route, sync_route
+from alarmclock.device import (
+    command_route,
+    preview_route,
+    snooze_cancel_route,
+    snooze_route,
+    status_route,
+    sync_route,
+)
 from alarmclock.logger import log
 from alarmclock.overrides import delete_override_route, list_overrides_route, save_override_route
 from alarmclock.rules import delete_rule_route, list_rules_route, save_rule_route
@@ -41,6 +48,8 @@ SITE_ROUTES = {
     "/preview": preview_route,
     "/status": status_route,
     "/device/command": command_route,
+    "/snooze": snooze_route,
+    "/snooze/cancel": snooze_cancel_route,
 }
 
 

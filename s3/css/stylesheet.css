@@ -136,17 +136,18 @@ label.inline { display: flex; gap: 8px; align-items: center; }
 .day.other-month { opacity: 0.45; }
 .day.past { opacity: 0.6; }
 .day.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.day.overridden { background: color-mix(in srgb, var(--add) 8%, var(--card)); }
+.day.overridden { background: rgba(142, 68, 201, 0.08); background: color-mix(in srgb, var(--add) 8%, var(--card)); }
 .day-number { font-size: 0.8rem; font-weight: 600; }
 .pill {
   font-size: 0.72rem;
   padding: 1px 6px;
   border-radius: 999px;
+  background: rgba(47, 111, 222, 0.18);
   background: color-mix(in srgb, var(--accent) 18%, transparent);
   white-space: nowrap;
 }
-.pill.add, .pill.replace { background: color-mix(in srgb, var(--add) 22%, transparent); }
-.pill.skip { background: color-mix(in srgb, var(--skip) 25%, transparent); text-decoration: line-through; }
+.pill.add, .pill.replace { background: rgba(142, 68, 201, 0.22); background: color-mix(in srgb, var(--add) 22%, transparent); }
+.pill.skip { background: rgba(138, 138, 143, 0.25); background: color-mix(in srgb, var(--skip) 25%, transparent); text-decoration: line-through; }
 
 @media (max-width: 560px) {
   #app { padding: 8px; }
@@ -172,6 +173,11 @@ dialog {
   width: min(480px, 94vw);
 }
 dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+/* Gecko < 98 has no <dialog>: it renders as an unknown inline element, so hide
+   it ourselves. openDialog() (api.js) then shows it in page flow instead. */
+dialog:not([open]) { display: none; }
+body.dialog-open #app, body.dialog-open .login { display: none; }
+body.dialog-open dialog[open] { display: block; position: static; margin: 0 auto; max-width: 480px; width: auto; }
 .dialog-body { padding: 20px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .dialog-actions .danger { margin-right: auto; }
@@ -190,3 +196,78 @@ code { font-family: ui-monospace, Menlo, monospace; }
 /* Song editor sliders */
 .slider-row input[type=range] { padding: 0; accent-color: var(--accent); }
 .slider-row .hint { font-weight: 400; }
+
+/* Clock tab */
+.clock-face { text-align: center; padding: 24px 16px; }
+.clock-time { font-size: 4.5rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.clock-ampm { font-size: 1.25rem; font-weight: 700; color: var(--muted); }
+.clock-state { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.clock-state.ringing { border-color: var(--warn); color: var(--warn); font-size: 1.25rem; }
+button.big { display: block; width: 100%; margin-bottom: 12px; }
+.snooze-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.snooze-grid button { padding: 18px 8px; font-size: 1.1rem; font-weight: 700; }
+
+/* KaiOS / feature phones (240x320 portrait, 320x240 landscape). Kept in
+   normal document flow: the KaiOS browser only scrolls the document itself. */
+@media (max-width: 320px) {
+  body { font-size: 14px; }
+  #app, .login { padding: 4px; }
+  .login { padding-top: 8px; }
+  h2 { font-size: 1rem; }
+  h3 { font-size: 0.95rem; margin: 8px 0; }
+  .card { padding: 8px; margin-bottom: 6px; border-radius: 8px; }
+  button { padding: 8px 10px; }
+  input, select, textarea { padding: 6px; }
+  label, .label { margin: 8px 0 2px; }
+
+  .status-bar { padding: 4px 6px; gap: 4px; font-size: 0.8rem; border-radius: 8px; }
+  .next-alarm { display: none; }
+  .stop:not(.active) { display: none; }
+  .stop.active { padding: 6px 10px; width: 100%; }
+
+  .tabs { flex-wrap: wrap; gap: 0; margin: 4px 0; }
+  .tabs button { flex: 1 1 auto; padding: 6px 4px; font-size: 0.8rem; }
+
+  .clock-face { padding: 12px 4px; }
+  .clock-time { font-size: 3.2rem; }
+  .clock-ampm { font-size: 1rem; }
+  .clock-state { font-size: 0.9rem; }
+  .snooze-grid { gap: 6px; }
+  .snooze-grid button { padding: 14px 4px; font-size: 1rem; }
+
+  .section-head { margin-bottom: 6px; }
+  .calendar-head { gap: 2px; margin-bottom: 4px; }
+  .calendar-head h2 { min-width: 0; flex: 1; font-size: 0.95rem; }
+  .calendar-head button:not(.small) { padding: 0 8px; font-size: 1.3rem; }
+  .calendar-grid { gap: 2px; }
+  .weekday { font-size: 0.65rem; padding: 2px 0; }
+  /* Too narrow for times: each alarm becomes a dot, tap the day for details. */
+  .day { min-height: 34px; padding: 2px; flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; border-radius: 4px; }
+  .day-number { width: 100%; text-align: center; font-size: 0.75rem; }
+  .pill { font-size: 0; width: 6px; height: 6px; padding: 0; background: var(--accent); }
+  .pill.add, .pill.replace { background: var(--add); }
+  .pill.skip { background: var(--skip); }
+
+  .rule, .song { flex-wrap: wrap; gap: 6px; }
+  .rule-time { font-size: 1.1rem; min-width: 0; }
+  .song .rule-info { flex: 1 1 100%; }
+
+  dialog { width: 100vw; max-width: 100vw; max-height: 100vh; margin: 0; border-radius: 0; }
+  body.dialog-open dialog[open] { max-width: none; border: 0; min-height: 100vh; }
+  body.dialog-open { background: var(--card); }
+  .quick-days { flex-wrap: wrap; }
+  .quick-days button { padding: 4px 6px; }
+  .message:empty { display: none; }
+  .message { margin: 4px 0; font-size: 0.85rem; }
+  .calendar-head h2 { white-space: nowrap; }
+  .calendar-head button.small { padding: 4px 6px; }
+  .section-head h2 { font-size: 0.95rem; }
+  .section-head button { padding: 6px 8px; font-size: 0.85rem; }
+  .dialog-body { padding: 8px; }
+  .dialog-actions { flex-wrap: wrap; margin-top: 12px; }
+  .alarm-row input { flex: 0 0 6.5em; }
+  .alarm-row select { flex: 1; min-width: 0; }
+  .override-row { flex-wrap: wrap; }
+  .day-check { padding: 4px 6px; }
+  fieldset { padding: 4px 6px; }
+}

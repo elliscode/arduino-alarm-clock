@@ -36,7 +36,7 @@ function openSong(song) {
   document.getElementById('song-delete').classList.toggle('hidden', !song);
   document.getElementById('song-play-clock').disabled = !song;
   document.getElementById('song-play-clock').title = song ? '' : 'Save the song first';
-  document.getElementById('song-dialog').showModal();
+  openDialog('song-dialog');
 }
 
 async function compileRtttl(rtttl, noteLength = currentNoteLength()) {
@@ -152,10 +152,12 @@ document.getElementById('song-note-length').addEventListener('input', () => {
   scheduleCompile();
 });
 
+// The KaiOS Back key closes the fallback dialog via history; stop audio too.
+window.addEventListener('popstate', stopPreview);
 document.getElementById('new-song').addEventListener('click', () => openSong(null));
 document.getElementById('song-cancel').addEventListener('click', () => {
   stopPreview();
-  document.getElementById('song-dialog').close();
+  closeDialog('song-dialog');
 });
 document.getElementById('song-preview').addEventListener('click', () =>
   previewRtttl(document.getElementById('song-rtttl').value, currentNoteLength()));
@@ -181,7 +183,7 @@ document.getElementById('song-form').addEventListener('submit', async (event) =>
     return;
   }
   stopPreview();
-  document.getElementById('song-dialog').close();
+  closeDialog('song-dialog');
   await loadShared();
   refreshAfterSongChange();
 });
@@ -191,7 +193,7 @@ document.getElementById('song-delete').addEventListener('click', async () => {
   const result = await api('/songs/delete', { id: editingSong.id });
   if (!result.ok) return showMessage(result.body.message);
   stopPreview();
-  document.getElementById('song-dialog').close();
+  closeDialog('song-dialog');
   await loadShared();
   refreshAfterSongChange();
 });

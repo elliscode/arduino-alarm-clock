@@ -38,6 +38,8 @@ Every route is `POST`, so browsers never send a CORS preflight. Each browser req
 | `/preview` | session | `{from, to}` (max 62 days) → resolved alarms per date, plus overrides. Feeds the calendar. |
 | `/status` | session | Last check-in, online/offline, what's ringing, next alarm |
 | `/device/command` | session | `{command: "stop"}` or `{command: "play", song_id}`. Queued and delivered once, on the board's next check-in; expires after 10 min. |
+| `/snooze` | session | `{minutes: 5\|10\|15\|30}`. Queues a stop if the clock is ringing, and adds a one-off alarm (key1 `snooze`) at now + minutes with the ringing alarm's song. Replaces any earlier snooze. |
+| `/snooze/cancel` | session | Deletes the pending snooze. |
 | `/test` | origin only | `{"status": "up"}` |
 
 ### How a day is resolved (`resolver.py`)

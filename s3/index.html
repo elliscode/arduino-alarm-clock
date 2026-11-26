@@ -16,7 +16,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="css/stylesheet.css?v=1.0.1">
+  <link rel="stylesheet" href="css/stylesheet.css?v=1.1.0">
 </head>
 <body>
   <!-- Login: phone → SMS code → cookie, same flow as foursure's admin.html -->
@@ -47,7 +47,8 @@
     </header>
 
     <nav class="tabs">
-      <button data-tab="calendar" class="active">Calendar</button>
+      <button data-tab="clock" class="active">Clock</button>
+      <button data-tab="calendar">Calendar</button>
       <button data-tab="schedule">Schedule</button>
       <button data-tab="songs">Songs</button>
       <button data-tab="settings">Settings</button>
@@ -55,7 +56,25 @@
 
     <p id="app-message" class="message"></p>
 
-    <section id="tab-calendar" class="tab">
+    <section id="tab-clock" class="tab">
+      <div class="card clock-face">
+        <div><span id="clock-time" class="clock-time">--:--</span> <span id="clock-ampm" class="clock-ampm"></span></div>
+        <div id="clock-date" class="hint"></div>
+      </div>
+      <div id="clock-state" class="card clock-state"></div>
+      <button id="clock-stop" class="stop active big hidden">Stop ringing</button>
+      <h3 id="snooze-heading">Snooze</h3>
+      <div class="snooze-grid">
+        <button type="button" data-snooze="5">5 min</button>
+        <button type="button" data-snooze="10">10 min</button>
+        <button type="button" data-snooze="15">15 min</button>
+        <button type="button" data-snooze="30">30 min</button>
+      </div>
+      <button id="snooze-cancel" class="link hidden">Cancel snooze</button>
+      <p class="hint">Snooze stops the alarm and rings it again, same song, after that many minutes. Snoozing again replaces the last snooze. Not ringing? It works as a timer.</p>
+    </section>
+
+    <section id="tab-calendar" class="tab hidden">
       <div class="calendar-head">
         <button id="prev-month" aria-label="Previous month">‹</button>
         <h2 id="month-label"></h2>
@@ -186,13 +205,14 @@
     </form>
   </dialog>
 
-  <script src="js/api.js?v=1.0.0"></script>
-  <script src="js/login.js?v=1.0.0"></script>
-  <script src="js/status.js?v=1.0.0"></script>
-  <script src="js/calendar.js?v=1.0.1"></script>
-  <script src="js/schedule.js?v=1.0.0"></script>
-  <script src="js/songs.js?v=1.0.1"></script>
-  <script src="js/settings.js?v=1.0.0"></script>
-  <script src="js/app.js?v=1.0.0"></script>
+  <script src="js/api.js?v=1.1.0"></script>
+  <script src="js/login.js?v=1.1.0"></script>
+  <script src="js/status.js?v=1.1.0"></script>
+  <script src="js/clock.js?v=1.1.0"></script>
+  <script src="js/calendar.js?v=1.1.0"></script>
+  <script src="js/schedule.js?v=1.1.0"></script>
+  <script src="js/songs.js?v=1.1.0"></script>
+  <script src="js/settings.js?v=1.1.0"></script>
+  <script src="js/app.js?v=1.1.0"></script>
 </body>
 </html>

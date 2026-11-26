@@ -48,7 +48,7 @@ function openRule(rule) {
   fillSongSelect(document.getElementById('rule-song'), rule ? rule.song_id : '');
   document.getElementById('rule-enabled').checked = rule ? rule.enabled : true;
   document.getElementById('rule-delete').classList.toggle('hidden', !rule);
-  document.getElementById('rule-dialog').showModal();
+  openDialog('rule-dialog');
 }
 
 async function saveRule(rule) {
@@ -72,7 +72,7 @@ document.querySelectorAll('.quick-days button').forEach(b =>
   b.addEventListener('click', () => setRuleDays(b.dataset.days.split(',').map(Number))));
 
 document.getElementById('new-rule').addEventListener('click', () => openRule(null));
-document.getElementById('rule-cancel').addEventListener('click', () => document.getElementById('rule-dialog').close());
+document.getElementById('rule-cancel').addEventListener('click', () => closeDialog('rule-dialog'));
 document.getElementById('rule-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const days = [...document.querySelectorAll('#rule-days input:checked')].map(b => Number(b.value));
@@ -84,13 +84,13 @@ document.getElementById('rule-form').addEventListener('submit', async (event) =>
     song_id: document.getElementById('rule-song').value || null,
     enabled: document.getElementById('rule-enabled').checked,
   });
-  if (ok) document.getElementById('rule-dialog').close();
+  if (ok) closeDialog('rule-dialog');
 });
 document.getElementById('rule-delete').addEventListener('click', async () => {
   if (!editingRule || !confirm('Delete this alarm?')) return;
   const result = await api('/rules/delete', { id: editingRule.id });
   if (!result.ok) return showMessage(result.body.message);
-  document.getElementById('rule-dialog').close();
+  closeDialog('rule-dialog');
   await loadRules();
   loadCalendar();
   refreshStatus();

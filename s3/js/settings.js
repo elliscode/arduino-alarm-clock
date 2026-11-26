@@ -1,8 +1,12 @@
+const FALLBACK_ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix',
+  'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu', 'Europe/London', 'Europe/Berlin', 'UTC'];
+
 function renderSettings() {
   const s = shared.settings;
   const tz = document.getElementById('timezone');
   if (!tz.options.length) {
-    const zones = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : [s.timezone];
+    // Intl.supportedValuesOf is newer than KaiOS's Gecko 84; offer the usual suspects there.
+    const zones = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : FALLBACK_ZONES;
     for (const zone of zones) tz.append(new Option(zone.replace(/_/g, ' '), zone));
   }
   if (![...tz.options].some(o => o.value === s.timezone)) tz.append(new Option(s.timezone, s.timezone));
