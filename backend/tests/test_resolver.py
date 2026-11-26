@@ -54,6 +54,32 @@ class AlarmsForDateTest(unittest.TestCase):
         out = alarms_for_date(date(2026, 11, 23), [WEEKDAYS], [], SONGS, "s_default")
         self.assertEqual(out[0]["id"], "r_wk@2026-11-23")
 
+    def test_random_song_is_a_real_song_and_stable(self):
+        rule = {**WEEKDAYS, "song_id": "random"}
+        songs = {"s_a", "s_b", "s_c", "s_default"}
+        first = alarms_for_date(date(2026, 11, 23), [rule], [], songs, "s_default")[0]
+        again = alarms_for_date(date(2026, 11, 23), [rule], [], songs, "s_default")[0]
+        self.assertIn(first["song_id"], songs)
+        self.assertTrue(first["random"])
+        self.assertEqual(first["song_id"], again["song_id"])
+
+    def test_random_song_varies_by_day(self):
+        rule = {**WEEKDAYS, "days": list(range(7)), "song_id": "random"}
+        songs = {"s_a", "s_b", "s_c", "s_default"}
+        days = resolve_dates(date(2026, 11, 1), date(2026, 11, 30), [rule], [], songs, "s_default")
+        picked = {alarms[0]["song_id"] for alarms in days.values()}
+        self.assertGreater(len(picked), 1)
+        self.assertTrue(picked <= songs)
+
+    def test_random_override_alarm(self):
+        o = {"id": "o1", "date": "2026-11-26", "mode": "add", "alarms": [{"time": "05:00", "song_id": "random"}]}
+        out = alarms_for_date(date(2026, 11, 26), [], [o], SONGS, "s_default")
+        self.assertIn(out[0]["song_id"], SONGS)
+        self.assertTrue(out[0]["random"])
+
+    def test_non_random_alarm_not_flagged(self):
+        self.assertFalse(alarms_for_date(date(2026, 11, 23), [WEEKDAYS], [], SONGS, "s_default")[0]["random"])
+
     def test_resolve_dates(self):
         days = resolve_dates(date(2026, 11, 27), date(2026, 11, 29), [WEEKDAYS, WEEKENDS], [], SONGS, "s_default")
         self.assertEqual(

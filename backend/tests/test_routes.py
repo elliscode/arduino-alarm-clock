@@ -64,6 +64,13 @@ class ScheduleRoutesTest(unittest.TestCase):
         self.assertEqual(self.post("/songs/delete", {"id": "s_animalcrossing"})[0], 400)
         self.assertEqual(self.post("/songs/delete", {"id": body["song"]["id"]})[0], 200)
 
+    def test_song_save_url_decodes(self):
+        status, body, _ = self.post("/songs/save", {"name": "Sharp%20One", "rtttl": "s:d=4,o=5,b=120:c%23,d%23"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["song"]["name"], "Sharp One")
+        self.assertEqual(body["song"]["rtttl"], "s:d=4,o=5,b=120:c#,d#")
+        self.assertEqual(self.post("/songs/compile", {"rtttl": "s:d=4,o=5,b=120:c%23"})[0], 200)
+
     def test_override_listing_by_range(self):
         self.post("/overrides/save", {"date": "2026-12-01", "mode": "skip"})
         self.post("/overrides/save", {"date": "2026-12-20", "mode": "add", "alarms": [{"time": "09:00"}]})
@@ -106,6 +113,16 @@ class DeviceSyncTest(unittest.TestCase):
         self.post("/settings/save", {"settings": {"default_song_id": song["song"]["id"]}})
         _, body, _ = self.sync()
         self.assertEqual(body["songs"][song["song"]["id"]], "440,500,0,500")
+
+    def test_random_rule_sends_a_real_song(self):
+        _, song, _ = self.post("/songs/save", {"name": "Beep", "rtttl": "beep:d=4,o=5,b=120:c"})
+        status, rule, _ = self.post("/rules/save", {"days": list(range(7)), "time": "07:00", "song_id": "random"})
+        self.assertEqual(status, 200)
+        self.assertEqual(rule["rule"]["song_id"], "random")
+        _, body, _ = self.sync()
+        alarm = body["alarms"][0]
+        self.assertIn(alarm["song"], ("s_animalcrossing", song["song"]["id"]))
+        self.assertIn(alarm["song"], body["songs"])
 
     def test_bad_key(self):
         self.assertEqual(call("/device/sync", {"device_key": "wrong"}, origin=None)[0], 403)

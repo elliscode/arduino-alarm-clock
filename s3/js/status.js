@@ -37,7 +37,7 @@ async function refreshStatus() {
 
   const nextEl = document.getElementById('next-alarm');
   if (next) {
-    nextEl.textContent = `Next: ${describeAlarmDay(next)} ${formatTime(next.time)} · ${next.song_name}`;
+    nextEl.textContent = `Next: ${describeAlarmDay(next)} ${formatTime(next.time)} · ${alarmSongName(next.song_name, next)}`;
   } else {
     nextEl.textContent = 'No alarms in the next week';
   }

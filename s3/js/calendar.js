@@ -73,7 +73,7 @@ function openDay(key, message = '') {
   if (!alarms.length) list.append(el('p', { class: 'hint' }, 'Nothing.'));
   for (const a of alarms) {
     const from = a.source === 'rule' ? (a.label || 'weekly schedule') : a.source === 'add' ? 'one-off' : 'replaced';
-    list.append(el('p', {}, `${formatTime(a.time)} · ${calendarData.songs[a.song_id] || ''} `, el('span', { class: 'hint' }, `(${from})`)));
+    list.append(el('p', {}, `${formatTime(a.time)} · ${alarmSongName(calendarData.songs[a.song_id] || '', a)} `, el('span', { class: 'hint' }, `(${from})`)));
   }
 
   const overrides = calendarData.overrides[key] || [];

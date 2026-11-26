@@ -17,6 +17,7 @@ UNO R4 only has 32KB — one string is far cheaper to hold and parse.
 
 import re
 import time
+from urllib.parse import unquote
 
 from .utils import create_id, delete_item, format_response, get_item, public, put_item, query_items, authenticate
 
@@ -49,6 +50,19 @@ SEED_SONG = {
 
 class RtttlError(ValueError):
     pass
+
+
+def url_decode(text):
+    """Undo URL-encoding (%23 -> #). iPadOS sometimes puts RTTTL on the clipboard
+    percent-encoded. RTTTL never contains a real %, so this is always safe. A
+    few passes in case it was encoded twice (%2523)."""
+    text = str(text)
+    for _ in range(3):
+        decoded = unquote(text)
+        if decoded == text:
+            break
+        text = decoded
+    return text
 
 
 def compile_rtttl(text):
@@ -184,8 +198,8 @@ def list_songs_route(event, phone, body):
 
 @authenticate
 def save_song_route(event, phone, body):
-    name = str(body.get("name", "")).strip()
-    rtttl = str(body.get("rtttl", "")).strip()
+    name = url_decode(body.get("name", "")).strip()
+    rtttl = url_decode(body.get("rtttl", "")).strip()
     song_id = body.get("id") or f"s_{create_id(10)}"
     if not name or len(name) > MAX_NAME_LENGTH:
         return format_response(event=event, http_code=400, body=f"Name is required (max {MAX_NAME_LENGTH} chars)")
@@ -230,7 +244,7 @@ def delete_song_route(event, phone, body):
 @authenticate
 def compile_song_route(event, phone, body):
     try:
-        notes = compile_song(body.get("rtttl", ""), body.get("note_length"))
+        notes = compile_song(url_decode(body.get("rtttl", "")), body.get("note_length"))
     except RtttlError as e:
         return format_response(event=event, http_code=400, body=str(e))
     return format_response(event=event, http_code=200, body={"notes": [list(n) for n in notes]})

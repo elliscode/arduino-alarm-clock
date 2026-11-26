@@ -1,7 +1,7 @@
 import unittest
 
 import fakes  # noqa: F401  (sets env + sys.path)
-from alarmclock.songs import RANDOM, REST, SEED_SONG, RtttlError, compile_rtttl, compile_song, to_device_string
+from alarmclock.songs import RANDOM, REST, SEED_SONG, RtttlError, compile_rtttl, compile_song, to_device_string, url_decode
 
 
 class CompileRtttlTest(unittest.TestCase):
@@ -25,6 +25,13 @@ class CompileRtttlTest(unittest.TestCase):
 
     def test_case_and_whitespace(self):
         self.assertEqual(compile_rtttl(" x : d=4, o=5, b=60 : A4 , P ")[0], (440, 1000))
+
+    def test_url_decode(self):
+        self.assertEqual(url_decode("Song:d=4,o=5,b=120:c%23,4d%236"), "Song:d=4,o=5,b=120:c#,4d#6")
+        self.assertEqual(url_decode("a%2523"), "a#")  # double encoded
+        self.assertEqual(url_decode("Jingle%20Bells"), "Jingle Bells")
+        self.assertEqual(url_decode("plain:d=4:c#"), "plain:d=4:c#")
+        self.assertEqual(url_decode("100%"), "100%")  # lone % left alone
 
     def test_errors(self):
         for bad in ["", "no colons", "x:d=3:c", "x:d=4,o=5,b=60:zz", "x:d=4,o=5,b=60:c9", "x:b=10:c", "x:d=4:"]:

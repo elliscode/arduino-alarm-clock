@@ -2,7 +2,7 @@
 
 import time
 
-from .resolver import parse_hhmm
+from .resolver import RANDOM_SONG_ID, parse_hhmm
 from .songs import get_song
 from .utils import authenticate, create_id, delete_item, format_response, get_item, public, put_item, query_items
 
@@ -19,7 +19,7 @@ def validate_alarm_fields(time_value, song_id):
         parse_hhmm(str(time_value))
     except ValueError, AttributeError:
         return "Time must be HH:MM (24 hour)"
-    if song_id and get_song(song_id) is None:
+    if song_id and song_id != RANDOM_SONG_ID and get_song(song_id) is None:
         return "Unknown song"
     return None
 

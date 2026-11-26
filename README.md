@@ -32,7 +32,7 @@ The server does all the scheduling work. It combines your rules and overrides wi
 
 - **Schedule**: weekly rules ("Weekdays 5:45", "Every day 7:00"), each with its own song, and each can be switched on or off.
 - **Calendar**: a month view of what will actually ring. Tap a day to skip it, replace its alarms, or add a one-off.
-- **Songs**: written in [RTTTL](https://en.wikipedia.org/wiki/Ring_Tone_Text_Transfer_Language) (the old Nokia ringtone format; you can find almost anything by searching "<song> RTTTL"). You can preview a song in the browser, play it on the clock with one button, and pick a default song. An extra `r` note plays a random pitch.
+- **Songs**: written in [RTTTL](https://en.wikipedia.org/wiki/Ring_Tone_Text_Transfer_Language) (the old Nokia ringtone format; you can find almost anything by searching "<song> RTTTL"). You can preview a song in the browser, play it on the clock with one button, and pick a default song. An extra `r` note plays a random pitch. Any alarm can use **🎲 Random** instead of a song, which plays a different song from the bank each day (the pick is fixed per ring, so the calendar shows what it will be and snooze replays the same one).
 - **Stop ringing** from the website. While ringing, the clock checks in between passes of the song (about every 10 s). You can also wire an optional button to D2.
 - **Status**: when the clock last checked in, whether it's ringing, and the next alarm.
 - **DST and time zones** are handled automatically.

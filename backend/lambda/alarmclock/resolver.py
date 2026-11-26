@@ -3,6 +3,7 @@
 Pure functions only (no DynamoDB) so they're easy to unit test.
 
 Rules:    {"id", "name", "days": [0..6, Mon=0], "time": "HH:MM", "song_id", "enabled"}
+          song_id may be RANDOM_SONG_ID: each day's alarm gets its own song from the bank.
 Override: {"id", "date": "YYYY-MM-DD", "mode": "skip"|"replace"|"add", "alarms": [{"time", "song_id"}]}
 
 Per local date:
@@ -13,10 +14,13 @@ So "skip" is just "replace with nothing", kept separate so the calendar can
 show it plainly.
 """
 
+import hashlib
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+# Stored as a rule/override alarm's song_id to mean "any song, a new one each time".
+RANDOM_SONG_ID = "random"
 
 
 def parse_hhmm(value):
@@ -27,23 +31,41 @@ def parse_hhmm(value):
     return time(hh, mm)
 
 
-def pick_song(song_id, valid_song_ids, default_song_id):
+def random_song(alarm_id, valid_song_ids, default_song_id):
+    """A song picked from alarm_id, so every sync, the status page, the calendar
+    and snooze all agree on the same song for one ring. The id includes the date,
+    so the pick changes from day to day. hashlib, not hash(): Python salts
+    hash() per process, and each Lambda container would pick differently."""
+    ids = sorted(valid_song_ids)
+    if not ids:
+        return default_song_id
+    digest = hashlib.sha256(alarm_id.encode()).digest()
+    return ids[int.from_bytes(digest[:8], "big") % len(ids)]
+
+
+def pick_song(song_id, valid_song_ids, default_song_id, alarm_id=""):
+    if song_id == RANDOM_SONG_ID:
+        return random_song(alarm_id, valid_song_ids, default_song_id)
     return song_id if song_id in valid_song_ids else default_song_id
 
 
 def alarms_for_date(d, rules, overrides, valid_song_ids, default_song_id):
-    """Alarms on one local date: [{"id", "date", "time", "song_id", "source", "label"}], sorted by time."""
+    """Alarms on one local date: [{"id", "date", "time", "song_id", "random", "source", "label"}], sorted by time.
+
+    song_id is always a real song; "random" says it was picked at random."""
     day_overrides = [o for o in overrides if o.get("date") == d.isoformat()]
     drop_rules = any(o.get("mode") in ("skip", "replace") for o in day_overrides)
     alarms = []
     if not drop_rules:
         for rule in rules:
             if rule.get("enabled", True) and d.weekday() in rule.get("days", []):
+                alarm_id = f"{rule['id']}@{d.isoformat()}"
                 alarms.append(
                     {
-                        "id": f"{rule['id']}@{d.isoformat()}",
+                        "id": alarm_id,
                         "time": rule["time"],
-                        "song_id": pick_song(rule.get("song_id"), valid_song_ids, default_song_id),
+                        "song_id": pick_song(rule.get("song_id"), valid_song_ids, default_song_id, alarm_id),
+                        "random": rule.get("song_id") == RANDOM_SONG_ID,
                         "source": "rule",
                         "label": rule.get("name", ""),
                     }
@@ -52,11 +74,13 @@ def alarms_for_date(d, rules, overrides, valid_song_ids, default_song_id):
         if o.get("mode") not in ("replace", "add"):
             continue
         for i, a in enumerate(o.get("alarms", [])):
+            alarm_id = f"{o['id']}.{i}@{d.isoformat()}"
             alarms.append(
                 {
-                    "id": f"{o['id']}.{i}@{d.isoformat()}",
+                    "id": alarm_id,
                     "time": a["time"],
-                    "song_id": pick_song(a.get("song_id"), valid_song_ids, default_song_id),
+                    "song_id": pick_song(a.get("song_id"), valid_song_ids, default_song_id, alarm_id),
+                    "random": a.get("song_id") == RANDOM_SONG_ID,
                     "source": o["mode"],
                     "label": o.get("note", ""),
                 }

@@ -5,6 +5,9 @@ const API_BASE = location.hostname === 'localhost'
   : 'https://api.alarm.elliscode.com';
 const CSRF_KEY = 'alarm-clock-csrf-token';
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+// Must match RANDOM_SONG_ID in backend/lambda/alarmclock/resolver.py.
+const RANDOM_SONG_ID = 'random';
+const RANDOM_SONG_LABEL = '🎲 Random';
 
 let csrfToken = loadCsrfToken();
 
@@ -51,6 +54,7 @@ async function loadShared() {
 
 function songName(id) {
   if (!id) return defaultSongLabel();
+  if (id === RANDOM_SONG_ID) return RANDOM_SONG_LABEL;
   const song = shared.songs.find(s => s.id === id);
   return song ? song.name : defaultSongLabel();
 }
@@ -60,12 +64,27 @@ function defaultSongLabel() {
   return `Default (${song ? song.name : '—'})`;
 }
 
-// <select> of songs; "" means use the default song.
+// <select> of songs; "" means use the default song, RANDOM_SONG_ID a
+// different song from the bank each time it rings. Both are only offered for
+// alarms (includeDefault), not for picking the default song itself.
 function fillSongSelect(select, selectedId, includeDefault = true) {
   select.innerHTML = '';
-  if (includeDefault) select.append(new Option(defaultSongLabel(), ''));
+  if (includeDefault) {
+    select.append(new Option(defaultSongLabel(), ''));
+    if (shared.songs.length > 1) select.append(new Option(RANDOM_SONG_LABEL, RANDOM_SONG_ID));
+  }
   for (const song of shared.songs) select.append(new Option(song.name, song.id));
   select.value = selectedId || '';
+  // Random saved back when there were more songs: keep it selectable.
+  if (selectedId === RANDOM_SONG_ID && select.value !== RANDOM_SONG_ID) {
+    select.append(new Option(RANDOM_SONG_LABEL, RANDOM_SONG_ID));
+    select.value = RANDOM_SONG_ID;
+  }
+}
+
+// A resolved alarm's song, marked when it was a random pick.
+function alarmSongName(name, alarm) {
+  return alarm && alarm.random ? `🎲 ${name}` : name;
 }
 
 function formatTime(hhmm) {

@@ -40,7 +40,7 @@ function renderClockStatus() {
       el('span', { id: 'snooze-countdown', class: 'hint' }));
   } else if (next) {
     state.append(el('strong', {}, `Next: ${describeAlarmDay(next)} ${formatTime(next.time)}`),
-      el('span', { class: 'hint' }, next.song_name));
+      el('span', { class: 'hint' }, alarmSongName(next.song_name, next)));
   } else {
     state.append(el('strong', {}, 'No alarms in the next week'));
   }

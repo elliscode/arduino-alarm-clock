@@ -7,6 +7,24 @@ let previewStop = null;
 const RANDOM_PITCHES = [262, 277, 294, 311, 330, 349, 370, 392, 415, 440, 466, 494,
   523, 554, 587, 622, 659, 698, 740, 784, 831, 880, 932, 988];
 
+// iPadOS sometimes puts copied text on the clipboard URL-encoded (%23 for #).
+// RTTTL never has a real %, so decode any %XX runs. A few passes covers
+// double encoding (%2523); a malformed run is left as is.
+function urlDecode(text) {
+  for (let i = 0; i < 3 && /%[0-9a-f]{2}/i.test(text); i++) {
+    text = text.replace(/(%[0-9a-f]{2})+/gi, run => {
+      try { return decodeURIComponent(run); } catch (e) { return run; }
+    });
+  }
+  return text;
+}
+
+// Decode a field in place (on paste or typing), only touching it if needed.
+function decodeField(input) {
+  const decoded = urlDecode(input.value);
+  if (decoded !== input.value) input.value = decoded;
+}
+
 function renderSongs() {
   const list = document.getElementById('songs-list');
   list.innerHTML = '';
@@ -164,7 +182,9 @@ document.getElementById('song-preview').addEventListener('click', () =>
 document.getElementById('song-play-clock').addEventListener('click', () => editingSong && playOnClock(editingSong.id));
 
 let compileTimer = null;
-document.getElementById('song-rtttl').addEventListener('input', () => {
+document.getElementById('song-name').addEventListener('input', (e) => decodeField(e.target));
+document.getElementById('song-rtttl').addEventListener('input', (e) => {
+  decodeField(e.target);
   syncSlidersFromText();
   scheduleCompile();
 });
