@@ -6,7 +6,7 @@
 struct Alarm {
   char id[ID_LEN];
   uint32_t at;        // UTC epoch seconds
-  int8_t song;        // index into songs, -1 = default
+  int8_t song;        // index into songs, -1 = built-in fallback
   uint32_t maxRingS;
 };
 
@@ -40,7 +40,6 @@ class Schedule {
   uint8_t alarmCount_ = 0;
   Song songs_[MAX_SONGS];
   uint8_t songCount_ = 0;
-  int8_t defaultSong_ = -1;
   Song fallback_;
   unsigned long pollMs_ = DEFAULT_POLL_MS;
   bool hasData_ = false;

@@ -29,17 +29,11 @@ function renderSongs() {
   const list = document.getElementById('songs-list');
   list.innerHTML = '';
   for (const song of shared.songs) {
-    const isDefault = song.id === shared.settings.default_song_id;
     const actions = el('div', { class: 'button-row' },
       el('button', { type: 'button', class: 'small secondary', onclick: (e) => { e.stopPropagation(); previewRtttl(song.rtttl, song.note_length); } }, '▶'),
       el('button', { type: 'button', class: 'small secondary', onclick: (e) => { e.stopPropagation(); playOnClock(song.id); } }, '🔔'));
-    if (!isDefault) {
-      actions.append(el('button', { type: 'button', class: 'small secondary', onclick: (e) => { e.stopPropagation(); makeDefault(song.id); } }, 'Make default'));
-    }
     list.append(el('div', { class: 'card song', onclick: () => openSong(song) },
-      el('div', { class: 'rule-info' },
-        el('strong', {}, song.name),
-        el('span', { class: 'hint' }, isDefault ? 'Default song' : '')),
+      el('div', { class: 'rule-info' }, el('strong', {}, song.name)),
       actions));
   }
 }
@@ -107,13 +101,6 @@ function stopPreview() {
 async function playOnClock(songId) {
   const result = await api('/device/command', { command: 'play', song_id: songId });
   showMessage(result.body.message, !result.ok);
-}
-
-async function makeDefault(songId) {
-  const result = await api('/settings/save', { settings: { default_song_id: songId } });
-  if (!result.ok) return showMessage(result.body.message);
-  shared.settings = result.body.settings;
-  refreshAfterSongChange();
 }
 
 function refreshAfterSongChange() {
@@ -209,7 +196,7 @@ document.getElementById('song-form').addEventListener('submit', async (event) =>
 });
 
 document.getElementById('song-delete').addEventListener('click', async () => {
-  if (!editingSong || !confirm(`Delete "${editingSong.name}"? Alarms using it will play the default song.`)) return;
+  if (!editingSong || !confirm(`Delete "${editingSong.name}"? Alarms using it will play a random song.`)) return;
   const result = await api('/songs/delete', { id: editingSong.id });
   if (!result.ok) return showMessage(result.body.message);
   stopPreview();

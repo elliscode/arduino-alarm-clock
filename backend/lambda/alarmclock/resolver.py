@@ -3,7 +3,8 @@
 Pure functions only (no DynamoDB) so they're easy to unit test.
 
 Rules:    {"id", "name", "days": [0..6, Mon=0], "time": "HH:MM", "song_id", "enabled"}
-          song_id may be RANDOM_SONG_ID: each day's alarm gets its own song from the bank.
+          song_id may be RANDOM_SONG_ID (or empty): each day's alarm gets its own song
+          from the bank. A song_id that no longer exists (deleted song) is random too.
 Override: {"id", "date": "YYYY-MM-DD", "mode": "skip"|"replace"|"add", "alarms": [{"time", "song_id"}]}
 
 Per local date:
@@ -20,6 +21,7 @@ from zoneinfo import ZoneInfo
 
 WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 # Stored as a rule/override alarm's song_id to mean "any song, a new one each time".
+# It's also what any alarm without a valid song gets: there is no default song.
 RANDOM_SONG_ID = "random"
 
 
@@ -31,25 +33,30 @@ def parse_hhmm(value):
     return time(hh, mm)
 
 
-def random_song(alarm_id, valid_song_ids, default_song_id):
+def random_song(alarm_id, valid_song_ids):
     """A song picked from alarm_id, so every sync, the status page, the calendar
     and snooze all agree on the same song for one ring. The id includes the date,
     so the pick changes from day to day. hashlib, not hash(): Python salts
     hash() per process, and each Lambda container would pick differently."""
     ids = sorted(valid_song_ids)
     if not ids:
-        return default_song_id
+        return ""
     digest = hashlib.sha256(alarm_id.encode()).digest()
     return ids[int.from_bytes(digest[:8], "big") % len(ids)]
 
 
-def pick_song(song_id, valid_song_ids, default_song_id, alarm_id=""):
-    if song_id == RANDOM_SONG_ID:
-        return random_song(alarm_id, valid_song_ids, default_song_id)
-    return song_id if song_id in valid_song_ids else default_song_id
+def is_random(song_id, valid_song_ids):
+    """Random, unset, and deleted songs all mean "pick one at random"."""
+    return song_id not in valid_song_ids
 
 
-def alarms_for_date(d, rules, overrides, valid_song_ids, default_song_id):
+def pick_song(song_id, valid_song_ids, alarm_id=""):
+    if is_random(song_id, valid_song_ids):
+        return random_song(alarm_id, valid_song_ids)
+    return song_id
+
+
+def alarms_for_date(d, rules, overrides, valid_song_ids):
     """Alarms on one local date: [{"id", "date", "time", "song_id", "random", "source", "label"}], sorted by time.
 
     song_id is always a real song; "random" says it was picked at random."""
@@ -64,8 +71,8 @@ def alarms_for_date(d, rules, overrides, valid_song_ids, default_song_id):
                     {
                         "id": alarm_id,
                         "time": rule["time"],
-                        "song_id": pick_song(rule.get("song_id"), valid_song_ids, default_song_id, alarm_id),
-                        "random": rule.get("song_id") == RANDOM_SONG_ID,
+                        "song_id": pick_song(rule.get("song_id"), valid_song_ids, alarm_id),
+                        "random": is_random(rule.get("song_id"), valid_song_ids),
                         "source": "rule",
                         "label": rule.get("name", ""),
                     }
@@ -79,8 +86,8 @@ def alarms_for_date(d, rules, overrides, valid_song_ids, default_song_id):
                 {
                     "id": alarm_id,
                     "time": a["time"],
-                    "song_id": pick_song(a.get("song_id"), valid_song_ids, default_song_id, alarm_id),
-                    "random": a.get("song_id") == RANDOM_SONG_ID,
+                    "song_id": pick_song(a.get("song_id"), valid_song_ids, alarm_id),
+                    "random": is_random(a.get("song_id"), valid_song_ids),
                     "source": o["mode"],
                     "label": o.get("note", ""),
                 }
@@ -99,7 +106,7 @@ def local_to_epoch(d, hhmm, tz):
     return int(local.astimezone(timezone.utc).timestamp())
 
 
-def resolve_window(start_epoch, end_epoch, tz_name, rules, overrides, valid_song_ids, default_song_id):
+def resolve_window(start_epoch, end_epoch, tz_name, rules, overrides, valid_song_ids):
     """Every alarm with start_epoch <= at < end_epoch, each with an "at" epoch, sorted."""
     tz = ZoneInfo(tz_name)
     first = datetime.fromtimestamp(start_epoch, tz).date() - timedelta(days=1)
@@ -107,7 +114,7 @@ def resolve_window(start_epoch, end_epoch, tz_name, rules, overrides, valid_song
     out = []
     d = first
     while d <= last:
-        for a in alarms_for_date(d, rules, overrides, valid_song_ids, default_song_id):
+        for a in alarms_for_date(d, rules, overrides, valid_song_ids):
             at = local_to_epoch(d, a["time"], tz)
             if start_epoch <= at < end_epoch:
                 out.append({**a, "at": at})
@@ -115,12 +122,12 @@ def resolve_window(start_epoch, end_epoch, tz_name, rules, overrides, valid_song
     return sorted(out, key=lambda a: a["at"])
 
 
-def resolve_dates(from_date, to_date, rules, overrides, valid_song_ids, default_song_id):
+def resolve_dates(from_date, to_date, rules, overrides, valid_song_ids):
     """{"YYYY-MM-DD": [alarms]} for every local date in [from_date, to_date] — for the calendar."""
     out = {}
     d = from_date
     while d <= to_date:
-        out[d.isoformat()] = alarms_for_date(d, rules, overrides, valid_song_ids, default_song_id)
+        out[d.isoformat()] = alarms_for_date(d, rules, overrides, valid_song_ids)
         d += timedelta(days=1)
     return out
 

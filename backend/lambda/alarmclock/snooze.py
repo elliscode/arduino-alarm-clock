@@ -10,6 +10,7 @@ import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from .resolver import pick_song
 from .utils import create_id, delete_item, put_item, query_items
 
 SNOOZE_MINUTES = (5, 10, 15, 30)
@@ -44,7 +45,7 @@ def create_snooze(minutes, song_id, now=None):
     return item
 
 
-def snooze_alarms(start_epoch, end_epoch, tz_name, valid_song_ids, default_song_id):
+def snooze_alarms(start_epoch, end_epoch, tz_name, valid_song_ids):
     """Snoozes in [start, end) shaped like resolver alarms, so they merge in."""
     tz = ZoneInfo(tz_name)
     out = []
@@ -57,7 +58,7 @@ def snooze_alarms(start_epoch, end_epoch, tz_name, valid_song_ids, default_song_
                 "id": s["id"],
                 "date": local.date().isoformat(),
                 "time": local.strftime("%H:%M"),
-                "song_id": s.get("song_id") if s.get("song_id") in valid_song_ids else default_song_id,
+                "song_id": pick_song(s.get("song_id"), valid_song_ids, s["id"]),
                 "source": "snooze",
                 "label": f"Snooze {s.get('minutes', '')} min",
                 "at": s["at"],

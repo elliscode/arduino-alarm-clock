@@ -11,7 +11,6 @@ function renderSettings() {
   }
   if (![...tz.options].some(o => o.value === s.timezone)) tz.append(new Option(s.timezone, s.timezone));
   tz.value = s.timezone;
-  fillSongSelect(document.getElementById('default-song'), s.default_song_id, false);
   document.getElementById('max-ring').value = s.max_ring_minutes;
   document.getElementById('poll').value = s.poll_seconds;
 }
@@ -21,7 +20,6 @@ document.getElementById('settings-form').addEventListener('submit', async (event
   const result = await api('/settings/save', {
     settings: {
       timezone: document.getElementById('timezone').value,
-      default_song_id: document.getElementById('default-song').value,
       max_ring_minutes: Number(document.getElementById('max-ring').value),
       poll_seconds: Number(document.getElementById('poll').value),
     },

@@ -67,7 +67,6 @@ SyncResult Schedule::sync(const char* ringingId) {
     if (songCount_ >= MAX_SONGS) break;
     if (parseSong(kv.key().c_str(), kv.value().as<const char*>(), songs_[songCount_])) songCount_++;
   }
-  defaultSong_ = findSong(doc["default_song"] | "");
 
   alarmCount_ = 0;
   for (JsonObject a : doc["alarms"].as<JsonArray>()) {
@@ -117,7 +116,6 @@ const Alarm* Schedule::due(uint32_t nowUtc, uint32_t lastFiredAt) const {
 
 const Song& Schedule::songFor(int8_t index) const {
   if (index >= 0 && index < songCount_) return songs_[index];
-  if (defaultSong_ >= 0 && defaultSong_ < songCount_) return songs_[defaultSong_];
   return fallback_;
 }
 

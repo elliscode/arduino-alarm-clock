@@ -186,7 +186,7 @@ def get_song(song_id):
     song = get_item("song", song_id)
     if song is None and song_id == SEED_SONG_ID and not query_items("song"):
         # Brand-new table: the seed song is created lazily, so make sure it
-        # exists for whoever asks first (settings defaults, a play command...).
+        # exists for whoever asks first (a play command...).
         song = list_songs()[0]
     return song
 
@@ -225,18 +225,12 @@ def save_song_route(event, phone, body):
 
 @authenticate
 def delete_song_route(event, phone, body):
-    from .settings import get_settings  # avoid circular import
-
     song_id = body.get("id")
-    if get_settings().get("default_song_id") == song_id:
-        return format_response(
-            event=event, http_code=400, body="That's the default song, pick a different default first"
-        )
     if len(list_songs()) <= 1:
         return format_response(event=event, http_code=400, body="You need at least one song")
     delete_item("song", song_id)
-    # Rules/overrides still pointing at it fall back to the default song at
-    # resolve time (resolver.pick_song), so nothing else needs cleaning up.
+    # Rules/overrides still pointing at it play a random song at resolve
+    # time (resolver.pick_song), so nothing else needs cleaning up.
     return format_response(event=event, http_code=200, body="Deleted")
 
 

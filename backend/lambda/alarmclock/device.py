@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from .overrides import list_overrides
-from .resolver import resolve_dates, resolve_window, utc_offset_seconds
+from .resolver import RANDOM_SONG_ID, random_song, resolve_dates, resolve_window, utc_offset_seconds
 from .rules import list_rules
 from .settings import get_settings
 from .snooze import SNOOZE_MINUTES, clear_snoozes, create_snooze, list_snoozes, snooze_alarms
@@ -50,10 +50,7 @@ def _local_today(settings, now):
 def _load_schedule(settings, from_date, to_date):
     songs = list_songs()
     valid_song_ids = {s["id"] for s in songs}
-    default_song_id = settings["default_song_id"]
-    if default_song_id not in valid_song_ids:
-        default_song_id = songs[0]["id"]
-    return list_rules(), list_overrides(from_date, to_date), songs, valid_song_ids, default_song_id
+    return list_rules(), list_overrides(from_date, to_date), songs, valid_song_ids
 
 
 def upcoming_alarms(settings, now, window_seconds, lookback_seconds=GRACE_SECONDS):
@@ -61,14 +58,14 @@ def upcoming_alarms(settings, now, window_seconds, lookback_seconds=GRACE_SECOND
     today = _local_today(settings, now)
     days = window_seconds // 86400 + 2
     back = lookback_seconds // 86400 + 1
-    rules, overrides, songs, valid_ids, default_id = _load_schedule(
+    rules, overrides, songs, valid_ids = _load_schedule(
         settings, today - timedelta(days=back), today + timedelta(days=days)
     )
     start, end = now - lookback_seconds, now + window_seconds
-    alarms = resolve_window(start, end, settings["timezone"], rules, overrides, valid_ids, default_id)
-    alarms += snooze_alarms(start, end, settings["timezone"], valid_ids, default_id)
+    alarms = resolve_window(start, end, settings["timezone"], rules, overrides, valid_ids)
+    alarms += snooze_alarms(start, end, settings["timezone"], valid_ids)
     alarms.sort(key=lambda a: a["at"])
-    return alarms, {s["id"]: s for s in songs}, default_id
+    return alarms, {s["id"]: s for s in songs}
 
 
 def _take_pending_command(state, now):
@@ -85,19 +82,18 @@ def sync_route(event):
 
     now = int(time.time())
     settings = get_settings()
-    alarms, songs_by_id, default_id = upcoming_alarms(settings, now, WINDOW_SECONDS)
+    alarms, songs_by_id = upcoming_alarms(settings, now, WINDOW_SECONDS)
     alarms = alarms[:DEVICE_MAX_ALARMS]
 
     state = get_device_state()
     command = _take_pending_command(state, now)
 
-    # Pick which songs to send. The default goes first (it's the board's
-    # fallback for anything it doesn't have), then songs in alarm order, up to
-    # what the board has room for. An alarm whose song didn't make the cut
-    # plays the default instead.
-    wanted = [default_id] + [a["song_id"] for a in alarms]
+    # Pick which songs to send: a play command's song first, then songs in
+    # alarm order, up to what the board has room for. An alarm whose song
+    # didn't make the cut gets a random one of the songs that did.
+    wanted = [a["song_id"] for a in alarms]
     if command and command.get("type") == "play":
-        wanted.insert(1, command["song_id"])
+        wanted.insert(0, command["song_id"])
     chosen = []
     for song_id in wanted:
         if song_id not in chosen and song_id in songs_by_id and len(chosen) < DEVICE_MAX_SONGS:
@@ -109,11 +105,8 @@ def sync_route(event):
             device_songs[song_id] = to_device_string(compile_song(song["rtttl"], song.get("note_length")))
         except RtttlError:
             pass  # saved songs are validated on save; this is belt and braces
-    if default_id not in device_songs:
-        default_id = next(iter(device_songs), "")
-
-    def song_for(song_id):
-        return song_id if song_id in device_songs else default_id
+    def song_for(song_id, alarm_id=""):
+        return song_id if song_id in device_songs else random_song(alarm_id, device_songs)
 
     max_ring = settings["max_ring_minutes"] * 60
     out_command = None
@@ -140,9 +133,9 @@ def sync_route(event):
             "now": now,
             "utc_offset": utc_offset_seconds(now, settings["timezone"]),
             "alarms": [
-                {"id": a["id"], "at": a["at"], "song": song_for(a["song_id"]), "max_ring": max_ring} for a in alarms
+                {"id": a["id"], "at": a["at"], "song": song_for(a["song_id"], a["id"]), "max_ring": max_ring}
+                for a in alarms
             ],
-            "default_song": default_id,
             "songs": device_songs,
             "command": out_command,
             "poll": settings["poll_seconds"],
@@ -182,7 +175,7 @@ def status_route(event, phone, body):
     settings = get_settings()
     state = public(get_device_state())
     state.pop("pending_command", None)
-    alarms, songs_by_id, _ = upcoming_alarms(settings, now, 8 * 86400)
+    alarms, songs_by_id = upcoming_alarms(settings, now, 8 * 86400)
 
     def with_song_name(alarm):
         return alarm and {**alarm, "song_name": songs_by_id.get(alarm["song_id"], {}).get("name", "")}
@@ -215,12 +208,12 @@ def snooze_route(event, phone, body):
     state = get_device_state()
     ringing_id = state.get("ringing") if _is_online(state, settings, now) else None
 
-    # Reuse the song of whatever is ringing. It may have started up to
-    # max_ring minutes ago, so look back that far.
+    # Reuse the song of whatever is ringing (it may have started up to
+    # max_ring minutes ago, so look back that far). Nothing ringing: random.
     lookback = settings["max_ring_minutes"] * 60 + 300
-    alarms, _, default_id = upcoming_alarms(settings, now, 300, lookback_seconds=lookback)
+    alarms, _ = upcoming_alarms(settings, now, 300, lookback_seconds=lookback)
     ringing = next((a for a in alarms if a["id"] == ringing_id), None)
-    song_id = ringing["song_id"] if ringing else default_id
+    song_id = ringing["song_id"] if ringing else RANDOM_SONG_ID
 
     # Only send stop if it's actually ringing: a stale stop delivered on the
     # next idle poll could otherwise land just as the snooze starts ringing.
@@ -252,8 +245,8 @@ def preview_route(event, phone, body):
     if to_date < from_date or (to_date - from_date).days > 62:
         return format_response(event=event, http_code=400, body="Bad date range")
     settings = get_settings()
-    rules, overrides, songs, valid_ids, default_id = _load_schedule(settings, from_date, to_date)
-    days = resolve_dates(from_date, to_date, rules, overrides, valid_ids, default_id)
+    rules, overrides, songs, valid_ids = _load_schedule(settings, from_date, to_date)
+    days = resolve_dates(from_date, to_date, rules, overrides, valid_ids)
     overrides_by_date = {}
     for o in overrides:
         overrides_by_date.setdefault(o["date"], []).append(public(o))
@@ -264,6 +257,5 @@ def preview_route(event, phone, body):
             "days": days,
             "overrides": overrides_by_date,
             "songs": {s["id"]: s["name"] for s in songs},
-            "default_song_id": default_id,
         },
     )

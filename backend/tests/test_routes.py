@@ -60,9 +60,9 @@ class ScheduleRoutesTest(unittest.TestCase):
         status, body, _ = self.post("/songs/save", {"name": "Beep", "rtttl": "beep:d=4,o=5,b=120:c,p,c"})
         self.assertEqual(status, 200)
         self.assertEqual(self.post("/songs/save", {"name": "Bad", "rtttl": "nope"})[0], 400)
-        # can't delete the default
-        self.assertEqual(self.post("/songs/delete", {"id": "s_animalcrossing"})[0], 400)
-        self.assertEqual(self.post("/songs/delete", {"id": body["song"]["id"]})[0], 200)
+        # any song can go, as long as one is left
+        self.assertEqual(self.post("/songs/delete", {"id": "s_animalcrossing"})[0], 200)
+        self.assertEqual(self.post("/songs/delete", {"id": body["song"]["id"]})[0], 400)
 
     def test_song_save_url_decodes(self):
         status, body, _ = self.post("/songs/save", {"name": "Sharp%20One", "rtttl": "s:d=4,o=5,b=120:c%23,d%23"})
@@ -110,7 +110,7 @@ class DeviceSyncTest(unittest.TestCase):
     def test_note_length_reaches_device(self):
         _, song, _ = self.post("/songs/save", {"name": "Short", "rtttl": "s:d=4,o=5,b=60:a4", "note_length": 50})
         self.assertEqual(song["song"]["note_length"], 50)
-        self.post("/settings/save", {"settings": {"default_song_id": song["song"]["id"]}})
+        self.post("/device/command", {"command": "play", "song_id": song["song"]["id"]})
         _, body, _ = self.sync()
         self.assertEqual(body["songs"][song["song"]["id"]], "440,500,0,500")
 
@@ -123,6 +123,12 @@ class DeviceSyncTest(unittest.TestCase):
         alarm = body["alarms"][0]
         self.assertIn(alarm["song"], ("s_animalcrossing", song["song"]["id"]))
         self.assertIn(alarm["song"], body["songs"])
+
+    def test_no_default_song_setting(self):
+        _, body, _ = self.post("/settings/get")
+        self.assertNotIn("default_song_id", body["settings"])
+        _, body, _ = self.sync()
+        self.assertNotIn("default_song", body)
 
     def test_bad_key(self):
         self.assertEqual(call("/device/sync", {"device_key": "wrong"}, origin=None)[0], 403)

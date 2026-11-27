@@ -52,39 +52,25 @@ async function loadShared() {
   if (settings.ok) shared.settings = settings.body.settings;
 }
 
+// No song, a deleted song and RANDOM_SONG_ID all mean "a different song from
+// the bank each time it rings" (there's no default song).
 function songName(id) {
-  if (!id) return defaultSongLabel();
-  if (id === RANDOM_SONG_ID) return RANDOM_SONG_LABEL;
   const song = shared.songs.find(s => s.id === id);
-  return song ? song.name : defaultSongLabel();
+  return song ? song.name : RANDOM_SONG_LABEL;
 }
 
-function defaultSongLabel() {
-  const song = shared.songs.find(s => s.id === shared.settings.default_song_id);
-  return `Default (${song ? song.name : '—'})`;
-}
-
-// <select> of songs; "" means use the default song, RANDOM_SONG_ID a
-// different song from the bank each time it rings. Both are only offered for
-// alarms (includeDefault), not for picking the default song itself.
-function fillSongSelect(select, selectedId, includeDefault = true) {
+// <select> of songs, Random first (and selected unless a real song is).
+function fillSongSelect(select, selectedId) {
   select.innerHTML = '';
-  if (includeDefault) {
-    select.append(new Option(defaultSongLabel(), ''));
-    if (shared.songs.length > 1) select.append(new Option(RANDOM_SONG_LABEL, RANDOM_SONG_ID));
-  }
+  select.append(new Option(RANDOM_SONG_LABEL, RANDOM_SONG_ID));
   for (const song of shared.songs) select.append(new Option(song.name, song.id));
-  select.value = selectedId || '';
-  // Random saved back when there were more songs: keep it selectable.
-  if (selectedId === RANDOM_SONG_ID && select.value !== RANDOM_SONG_ID) {
-    select.append(new Option(RANDOM_SONG_LABEL, RANDOM_SONG_ID));
-    select.value = RANDOM_SONG_ID;
-  }
+  select.value = shared.songs.some(s => s.id === selectedId) ? selectedId : RANDOM_SONG_ID;
 }
 
-// A resolved alarm's song, marked when it was a random pick.
+// A resolved alarm's song. Random picks stay a surprise: the server knows
+// the song ahead of time, but the site never shows it.
 function alarmSongName(name, alarm) {
-  return alarm && alarm.random ? `🎲 ${name}` : name;
+  return alarm && alarm.random ? RANDOM_SONG_LABEL : name;
 }
 
 function formatTime(hhmm) {

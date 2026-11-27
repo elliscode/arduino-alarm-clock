@@ -28,7 +28,7 @@ These are the record types the code writes. You don't need to create them; they 
 | `rule` | `r_…` | Weekly/daily alarm |
 | `override` | `YYYY-MM-DD#o_…` | Skip, replace or add alarms on one date |
 | `song` | `s_…` | RTTTL song. `s_animalcrossing` is created automatically the first time it's needed |
-| `settings` | `settings` | Time zone, default song, ring length, poll interval |
+| `settings` | `settings` | Time zone, ring length, poll interval |
 | `device` | `state` | Last check-in, what's ringing, any queued Stop/Play command |
 | `otp` / `token` / `active_tokens` | phone / id | SMS login (same as foursure) |
 

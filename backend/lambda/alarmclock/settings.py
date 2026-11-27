@@ -1,20 +1,19 @@
 import time
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from .songs import SEED_SONG_ID, get_song
 from .utils import authenticate, format_response, get_item, public, put_item
 
 DEFAULTS = {
     "timezone": "America/New_York",
-    "default_song_id": SEED_SONG_ID,
     "max_ring_minutes": 20,
     "poll_seconds": 300,
 }
 
 
 def get_settings():
-    stored = get_item("settings", "settings") or {}
-    return {**DEFAULTS, **public(stored)}
+    stored = public(get_item("settings", "settings") or {})
+    stored.pop("default_song_id", None)  # gone: alarms without a song play a random one
+    return {**DEFAULTS, **stored}
 
 
 @authenticate
@@ -33,11 +32,6 @@ def save_settings_route(event, phone, body):
         except ZoneInfoNotFoundError, ValueError:
             return format_response(event=event, http_code=400, body="Unknown time zone")
         settings["timezone"] = str(incoming["timezone"])
-
-    if "default_song_id" in incoming:
-        if get_song(incoming["default_song_id"]) is None:
-            return format_response(event=event, http_code=400, body="Unknown song")
-        settings["default_song_id"] = incoming["default_song_id"]
 
     for field, low, high in (("max_ring_minutes", 1, 60), ("poll_seconds", 30, 3600)):
         if field in incoming:
