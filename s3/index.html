@@ -16,7 +16,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="css/stylesheet.css?v=1.2.0">
+  <link rel="stylesheet" href="css/stylesheet.css?v=1.3.0">
 </head>
 <body>
   <!-- Login: phone → SMS code → cookie, same flow as foursure's admin.html -->
@@ -51,6 +51,7 @@
       <button data-tab="calendar">Calendar</button>
       <button data-tab="schedule">Schedule</button>
       <button data-tab="songs">Songs</button>
+      <button data-tab="history">History</button>
       <button data-tab="settings">Settings</button>
     </nav>
 
@@ -105,6 +106,16 @@
         <p>Songs use <strong>RTTTL</strong>, the old Nokia ringtone format. Search "RTTTL" plus a song name and paste one in.</p>
         <p><code>name:d=4,o=5,b=120:c,e,g,8c6,2p</code>. After the name: <code>d</code> default note length, <code>o</code> default octave, <code>b</code> tempo (BPM). Each note is <code>[length][note][#][.][octave]</code>: lengths 1, 2, 4, 8, 16, 32; <code>p</code> is a rest; <code>.</code> makes it 1.5× longer. Extra for this clock: <code>r</code> plays a random note.</p>
       </details>
+    </section>
+
+    <section id="tab-history" class="tab hidden">
+      <div class="section-head">
+        <h2>Alarm history</h2>
+        <button id="history-refresh" class="small">Refresh</button>
+      </div>
+      <p id="history-count" class="hint"></p>
+      <div id="history-list"></div>
+      <p class="hint">Every alarm (including snoozes) is recorded once its time passes, with how it ended. The clock reports ringing about 10 seconds in, so one stopped sooner shows as "Not reported".</p>
     </section>
 
     <section id="tab-settings" class="tab hidden">
@@ -211,6 +222,7 @@
   <script src="js/schedule.js?v=1.2.0"></script>
   <script src="js/songs.js?v=1.2.1"></script>
   <script src="js/settings.js?v=1.2.0"></script>
-  <script src="js/app.js?v=1.2.0"></script>
+  <script src="js/history.js?v=1.3.0"></script>
+  <script src="js/app.js?v=1.3.0"></script>
 </body>
 </html>

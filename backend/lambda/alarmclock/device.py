@@ -7,9 +7,11 @@ never has to know about time zones, DST, rules or overrides.
 """
 
 import time
+import traceback
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from . import history
 from .overrides import list_overrides
 from .resolver import RANDOM_SONG_ID, random_song, resolve_dates, resolve_window, utc_offset_seconds
 from .rules import list_rules
@@ -37,6 +39,9 @@ GRACE_SECONDS = 120
 DEVICE_MAX_ALARMS = 16
 DEVICE_MAX_SONGS = 4
 COMMAND_TTL_SECONDS = 10 * 60
+# How far back a check-in looks for alarms that came due since the previous
+# one, for the history. The clock caches 36 h, so it can't ring older ones.
+MAX_DUE_LOOKBACK_SECONDS = WINDOW_SECONDS
 
 
 def get_device_state():
@@ -82,10 +87,20 @@ def sync_route(event):
 
     now = int(time.time())
     settings = get_settings()
-    alarms, songs_by_id = upcoming_alarms(settings, now, WINDOW_SECONDS)
-    alarms = alarms[:DEVICE_MAX_ALARMS]
-
     state = get_device_state()
+    previous_seen = state.get("last_seen")
+    previous_ringing = state.get("ringing")
+    clock_was_online = _is_online(state, settings, now)
+
+    # Look back to the previous check-in too, so the history catches every
+    # alarm that came due in between. The board only gets the usual window.
+    lookback = GRACE_SECONDS
+    if previous_seen:
+        lookback = max(GRACE_SECONDS, min(now - previous_seen, MAX_DUE_LOOKBACK_SECONDS))
+    all_alarms, songs_by_id = upcoming_alarms(settings, now, WINDOW_SECONDS, lookback_seconds=lookback)
+    due = [a for a in all_alarms if previous_seen and previous_seen < a["at"] <= now]
+    alarms = [a for a in all_alarms if a["at"] >= now - GRACE_SECONDS][:DEVICE_MAX_ALARMS]
+
     command = _take_pending_command(state, now)
 
     # Pick which songs to send: a play command's song first, then songs in
@@ -105,6 +120,7 @@ def sync_route(event):
             device_songs[song_id] = to_device_string(compile_song(song["rtttl"], song.get("note_length")))
         except RtttlError:
             pass  # saved songs are validated on save; this is belt and braces
+
     def song_for(song_id, alarm_id=""):
         return song_id if song_id in device_songs else random_song(alarm_id, device_songs)
 
@@ -125,6 +141,13 @@ def sync_route(event):
         }
     )
     put_item(state)
+
+    try:
+        history.record_due(due, songs_by_id, clock_offline=not clock_was_online, now=now)
+        history.record_ringing_change(previous_ringing, state["ringing"], now, max_ring, all_alarms, songs_by_id)
+    except Exception:
+        # History is an audit trail; never let it stop the clock syncing.
+        traceback.print_exc()
 
     return device_response(
         event,
@@ -159,6 +182,12 @@ def command_route(event, phone, body):
     state = get_device_state()
     state["pending_command"] = pending
     put_item(state)
+    if command == "stop" and state.get("ringing"):
+        history.request_end(state["ringing"], "stopped_site", now)
+    elif command == "stop":
+        history.log_alarm("stop_requested", requested_at=now, ringing=None)
+    else:
+        history.log_alarm("test_play_requested", requested_at=now, song_id=pending["song_id"])
     return format_response(event=event, http_code=200, body="Sent, the clock picks it up on its next check-in")
 
 
@@ -221,6 +250,11 @@ def snooze_route(event, phone, body):
         state["pending_command"] = {"type": "stop", "created": now}
         put_item(state)
     snooze = create_snooze(minutes, song_id, now)
+    if ringing_id:
+        history.request_end(ringing_id, "snoozed", now, snooze_id=snooze["id"], snooze_at=snooze["at"])
+    history.log_alarm(
+        "snooze_set", id=snooze["id"], at=snooze["at"], minutes=minutes, song_id=song_id, snoozed=ringing_id
+    )
     return format_response(
         event=event,
         http_code=200,
@@ -230,9 +264,21 @@ def snooze_route(event, phone, body):
 
 @authenticate
 def snooze_cancel_route(event, phone, body):
-    had = bool(list_snoozes())
+    snoozes = list_snoozes()
     clear_snoozes()
+    had = bool(snoozes)
+    for s in snoozes:
+        history.log_alarm("snooze_cancelled", id=s["id"], at=s["at"], cancelled_at=int(time.time()))
     return format_response(event=event, http_code=200, body="Snooze cancelled" if had else "No snooze to cancel")
+
+
+@authenticate
+def history_route(event, phone, body):
+    return format_response(
+        event=event,
+        http_code=200,
+        body={"alarms": history.list_history(), "limit": history.HISTORY_LIMIT, "now": int(time.time())},
+    )
 
 
 @authenticate

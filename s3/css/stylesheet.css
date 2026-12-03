@@ -163,6 +163,15 @@ label.inline { display: flex; gap: 8px; align-items: center; }
 .button-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .song .button-row { margin: 0; }
 
+/* History */
+.history-row { display: flex; align-items: center; gap: 16px; }
+.history-when { display: flex; flex-direction: column; min-width: 6.5em; font-variant-numeric: tabular-nums; }
+.history-status { font-size: 0.8rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid currentColor; }
+.status-ringing { color: var(--warn); }
+.status-stopped_site, .status-stopped_clock { color: var(--ok); }
+.status-snoozed { color: var(--add); }
+.status-rang_out, .status-due { color: var(--danger); }
+
 /* Dialogs */
 dialog {
   border: 1px solid var(--line);

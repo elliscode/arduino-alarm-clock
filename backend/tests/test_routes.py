@@ -34,6 +34,14 @@ class AuthTest(unittest.TestCase):
         self.assertEqual(call("/logout", {"csrf": csrf}, cookie=cookie)[0], 200)
         self.assertEqual(call("/logged-in-check", {"csrf": csrf}, cookie=cookie)[0], 403)
 
+    def test_refresh_reissues_same_cookie(self):
+        cookie, csrf = login()
+        status, _, headers = call("/refresh", {"csrf": csrf}, cookie=cookie)
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["Set-Cookie"].split(";")[0], cookie)
+        self.assertIn("HttpOnly", headers["Set-Cookie"])
+        self.assertEqual(call("/refresh", {"csrf": csrf})[0], 403)
+
     def test_wrong_otp_then_lockout(self):
         call("/otp", {"phone": "5555550100"})
         self.assertEqual(call("/login", {"phone": "5555550100", "otp": "000000x"})[0], 403)

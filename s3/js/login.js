@@ -11,6 +11,19 @@ function showApp() {
   document.getElementById('app').classList.remove('hidden');
 }
 
+// iOS Safari caps cookies a page touches via fetch() at 7 days, so re-issue
+// the session cookie at most once a day (same as kaios-shared-list).
+const COOKIE_REFRESH_KEY = 'alarm-clock-cookie-refresh-time';
+
+async function refreshCookieIfNeeded() {
+  const ua = navigator.userAgent;
+  if (ua.includes('Chrome') || !ua.includes('Safari')) return;
+  const next = parseInt(localStorage.getItem(COOKIE_REFRESH_KEY) || '0', 10);
+  if (next > Date.now()) return;
+  const result = await api('/refresh');
+  if (result.ok) localStorage.setItem(COOKIE_REFRESH_KEY, String(Date.now() + 86400000));
+}
+
 async function checkLoggedIn() {
   if (!csrfToken) return false;
   const result = await api('/logged-in-check');

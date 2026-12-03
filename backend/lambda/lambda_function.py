@@ -3,6 +3,7 @@ import traceback
 
 from alarmclock.device import (
     command_route,
+    history_route,
     preview_route,
     snooze_cancel_route,
     snooze_route,
@@ -15,6 +16,7 @@ from alarmclock.rules import delete_rule_route, list_rules_route, save_rule_rout
 from alarmclock.settings import get_settings_route, save_settings_route
 from alarmclock.songs import compile_song_route, delete_song_route, list_songs_route, save_song_route
 from alarmclock.utils import (
+    cookie_refresh_route,
     device_response,
     format_response,
     get_request_metadata,
@@ -33,6 +35,7 @@ SITE_ROUTES = {
     "/login": login_route,
     "/logged-in-check": logged_in_check_route,
     "/logout": logout_route,
+    "/refresh": cookie_refresh_route,
     "/rules/list": list_rules_route,
     "/rules/save": save_rule_route,
     "/rules/delete": delete_rule_route,
@@ -50,6 +53,7 @@ SITE_ROUTES = {
     "/device/command": command_route,
     "/snooze": snooze_route,
     "/snooze/cancel": snooze_cancel_route,
+    "/alarms/history": history_route,
 }
 
 

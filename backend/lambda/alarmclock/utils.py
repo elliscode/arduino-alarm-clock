@@ -261,13 +261,24 @@ def delete_otp(phone):
     delete_item("otp", phone)
 
 
+SESSION_SECONDS = 4 * 30 * 24 * 60 * 60  # ~4 months
+
+
+def session_cookie(token_data):
+    expires = time.strftime("%a, %d %b %Y %H:%M:%S GMT", time.gmtime(float(token_data["expiration"])))
+    return (
+        f"{ADMIN_COOKIE_NAME}={token_data['key2']}; Domain={ADMIN_COOKIE_DOMAIN}; Path=/; "
+        f"Expires={expires}; Secure; HttpOnly"
+    )
+
+
 def create_token(phone):
     python_data = {
         "key1": "token",
         "key2": create_id(32),
         "csrf": create_id(32),
         "user": phone,
-        "expiration": int(time.time()) + (4 * 30 * 24 * 60 * 60),
+        "expiration": int(time.time()) + SESSION_SECONDS,
     }
     return put_item(python_data)
 
@@ -367,22 +378,31 @@ def login_route(event):
     delete_otp(phone)
     token_data = create_token(phone)
     track_token(token_data)
-    date_string = time.strftime("%a, %d %b %Y %H:%M:%S GMT", time.gmtime(time.time() + (4 * 30 * 24 * 60 * 60)))
     return format_response(
         event=event,
         http_code=200,
         body="successfully logged in",
-        headers={
-            "x-csrf-token": token_data["csrf"],
-            "Set-Cookie": f"{ADMIN_COOKIE_NAME}={token_data['key2']}; Domain={ADMIN_COOKIE_DOMAIN}; Path=/; "
-            f"Expires={date_string}; Secure; HttpOnly",
-        },
+        headers={"x-csrf-token": token_data["csrf"], "Set-Cookie": session_cookie(token_data)},
     )
 
 
 @authenticate
 def logged_in_check_route(event, phone, body):
     return format_response(event=event, http_code=200, body="You are logged in")
+
+
+# iOS Safari (ITP) caps cookies a page touches via fetch() at 7 days, so the
+# site calls this daily to re-issue the same cookie. Expiration is the
+# token's original one; the session is not extended.
+@authenticate
+def cookie_refresh_route(event, phone, body):
+    token_data = get_token(find_cookie(get_cookies(event)))
+    return format_response(
+        event=event,
+        http_code=200,
+        body="successfully refreshed cookie",
+        headers={"Set-Cookie": session_cookie(token_data)},
+    )
 
 
 @authenticate
