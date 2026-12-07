@@ -19,6 +19,9 @@
 #define NTP_REFRESH_MS (30UL * 60UL * 1000UL)  // the R4's clock drifts, re-sync often
 #define NTP_RETRY_MS (30UL * 1000UL)
 #define WIFI_RETRY_MS (15UL * 1000UL)
+// If Wi-Fi hasn't connected this long after boot (and the clock has never
+// had the time), reboot: the Wi-Fi module sometimes wedges after a reset.
+#define BOOT_WIFI_TIMEOUT_MS (90UL * 1000UL)
 #define DEFAULT_POLL_MS (5UL * 60UL * 1000UL)  // replaced by the server's "poll"
 // While ringing, check in (for "stop" from the site) at the end of a pass of
 // the song once at least this long has passed...

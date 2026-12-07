@@ -57,6 +57,7 @@ void loop() {
   // Reconnecting Wi-Fi and NTP both block, so skip them while ringing.
   net.tick(!playing);
   timekeeper.tick(net.connected() && !playing);
+  checkBootWatchdog();
 
   checkAlarms();
   checkButton();
@@ -74,6 +75,17 @@ void loop() {
   } else if (timekeeper.isSet()) {
     display.showTime(timekeeper.nowLocal(), !net.connected() || !lastSyncOk);
   }
+}
+
+// Stuck on the boot logo with no Wi-Fi for too long: reboot and try again.
+// Only before the clock has ever had the time, so a Wi-Fi outage later on
+// just shows the offline dot instead of rebooting.
+void checkBootWatchdog() {
+  if (timekeeper.isSet() || net.connected()) return;
+  if (millis() < BOOT_WIFI_TIMEOUT_MS) return;
+  LOGLN("No Wi-Fi since boot, restarting");
+  delay(100);
+  NVIC_SystemReset();
 }
 
 void syncIfDue() {
