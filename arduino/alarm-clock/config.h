@@ -7,7 +7,7 @@
 // If you call the raw execute-api URL instead of a custom domain, the stage
 // goes in front: "/prod/device/sync".
 #define API_SYNC_PATH "/device/sync"
-#define FIRMWARE_VERSION "2.0.0"
+#define FIRMWARE_VERSION "2.1.0"
 
 // ---- Hardware -------------------------------------------------------------
 #define SPEAKER_PIN 3

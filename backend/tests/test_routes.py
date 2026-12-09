@@ -1,6 +1,7 @@
 import time
 import unittest
 from datetime import datetime
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import fakes
@@ -166,6 +167,15 @@ class DeviceSyncTest(unittest.TestCase):
         _, body, _ = self.post("/status")
         self.assertTrue(body["online"])
         self.assertEqual(body["device"]["ringing"], "r_x@2026-11-24")
+
+    def test_status_drops_ringing_once_clock_goes_quiet(self):
+        # Board said it was ringing, then crashed/rebooted and never checked in again.
+        self.sync(ringing="r_x@2026-11-24")
+        later = time.time() + 120
+        with patch("time.time", return_value=later):
+            _, body, _ = self.post("/status")
+        self.assertIsNone(body["device"]["ringing"])
+        self.assertEqual(body["device"]["last_reported_ringing"], "r_x@2026-11-24")
 
 
 class SnoozeTest(unittest.TestCase):

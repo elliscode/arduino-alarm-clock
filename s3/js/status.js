@@ -34,6 +34,8 @@ async function refreshStatus() {
     text.textContent = `${online ? 'Online' : 'Offline'} · checked in ${relativeTime(now - device.last_seen)}`;
   }
   stop.classList.toggle('active', Boolean(device.ringing));
+  document.getElementById('device-info').textContent =
+    device.firmware ? `Clock firmware ${device.firmware}` : 'Clock firmware: not reported yet';
 
   const nextEl = document.getElementById('next-alarm');
   if (next) {

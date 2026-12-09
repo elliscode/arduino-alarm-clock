@@ -47,7 +47,7 @@ function renderClockStatus() {
   if (!device.last_seen) state.append(el('span', { class: 'hint error' }, 'Clock has never checked in'));
   else if (!online) state.append(el('span', { class: 'hint error' }, `Clock offline since ${relativeTime(lastStatus.now - device.last_seen)}`));
 
-  document.getElementById('clock-stop').classList.toggle('hidden', !ringing);
+  document.getElementById('clock-stop').classList.toggle('active', ringing);
   document.getElementById('snooze-cancel').classList.toggle('hidden', !snooze);
   document.getElementById('snooze-heading').textContent = ringing ? 'Snooze' : 'Ring me in…';
   renderClockFace();

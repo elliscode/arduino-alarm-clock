@@ -104,7 +104,8 @@ label.inline { display: flex; gap: 8px; align-items: center; }
 .dot.offline { background: var(--danger); }
 .dot.ringing { background: var(--warn); animation: pulse 0.8s infinite alternate; }
 @keyframes pulse { to { transform: scale(1.6); } }
-.stop { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+/* Not ringing: greyed out but still clickable, in case the site is wrong. */
+.stop { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 .stop.active { background: var(--danger); color: #fff; font-weight: 700; padding: 14px 24px; }
 
 /* Tabs */
@@ -231,7 +232,7 @@ button.big { display: block; width: 100%; margin-bottom: 12px; }
 
   .status-bar { padding: 4px 6px; gap: 4px; font-size: 0.8rem; border-radius: 8px; }
   .next-alarm { display: none; }
-  .stop:not(.active) { display: none; }
+  .status-bar .stop:not(.active) { display: none; }
   .stop.active { padding: 6px 10px; width: 100%; }
 
   .tabs { flex-wrap: wrap; gap: 0; margin: 4px 0; }

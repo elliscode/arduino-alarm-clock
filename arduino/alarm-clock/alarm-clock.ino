@@ -102,10 +102,16 @@ void syncIfDue() {
     if (!syncSoon && syncedOnce && since < interval) return;
   }
 
+  syncNow(player.isPlaying() ? player.alarmId() : "");
+}
+
+// One check-in, telling the site which alarm is ringing ("" for none), then
+// acting on what comes back. Blocks for the TLS round trip (1-3s usually).
+void syncNow(const char* ringingId) {
   syncSoon = false;
   syncedOnce = true;
   lastSyncAttempt = millis();
-  SyncResult r = schedule.sync(player.isPlaying() ? player.alarmId() : "");
+  SyncResult r = schedule.sync(ringingId);
   lastSyncOk = r.ok;
   if (!r.ok) {
     retryMs = min(retryMs * 2, RETRY_MAX_MS);
@@ -133,16 +139,35 @@ void checkAlarms() {
   // A test play gets interrupted by a real alarm; a real alarm doesn't.
   if (player.isPlaying() && player.alarmId()[0]) return;
 
-  const Alarm* alarm = schedule.due(now, lastFiredAt);
-  if (!alarm) return;
-  lastFiredAt = alarm->at;
-  // If we noticed late (e.g. Wi-Fi was down), ring for whatever's left.
-  unsigned long remainingMs = (alarm->maxRingS - (now - alarm->at)) * 1000UL;
+  const Alarm* due = schedule.due(now, lastFiredAt);
+  if (!due) return;
+  // Copy it: the check-in below replaces the schedule it points into.
+  Alarm alarm = *due;
+  lastFiredAt = alarm.at;
   player.stop();
-  player.start(schedule.songFor(alarm->song), remainingMs, alarm->id);
-  // No immediate check-in here: it would stall right after the first note.
+
+  // Tell the site it's ringing *before* the first note, so even an alarm
+  // stopped within a few seconds shows up in the history. This delays the
+  // first note by the check-in (1-3s, up to HTTP_TIMEOUT_MS if the network is
+  // bad); doing it mid-song instead would be an audible stall. It also soaks
+  // up any stale "stop" left over from the site so it can't cut this alarm off.
+  if (net.connected()) {
+    syncNow(alarm.id);
+    player.stop();  // in case the check-in delivered a test "play"
+    // Song indexes may have moved in the new copy. If the alarm is gone from
+    // it, ring anyway: a missed alarm is worse than an unwanted one.
+    const Alarm* fresh = schedule.find(alarm.id);
+    if (fresh) alarm.song = fresh->song;
+    now = timekeeper.nowUtc();
+  }
+
+  // If we noticed late (e.g. Wi-Fi was down), ring for whatever's left.
+  // (The check-in may have nudged the clock back a little: not late at all.)
+  uint32_t late = now > alarm.at ? now - alarm.at : 0;
+  if (late >= alarm.maxRingS) return;
+  player.start(schedule.songFor(alarm.song), (alarm.maxRingS - late) * 1000UL, alarm.id);
   // Restart the check-in clock so the ringing rules in syncIfDue count from
-  // now; the site hears "ringing" at the first song loop past 10s.
+  // the first note.
   lastSyncAttempt = millis();
 }
 

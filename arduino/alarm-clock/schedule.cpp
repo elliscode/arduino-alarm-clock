@@ -114,6 +114,13 @@ const Alarm* Schedule::due(uint32_t nowUtc, uint32_t lastFiredAt) const {
   return best;
 }
 
+const Alarm* Schedule::find(const char* id) const {
+  for (uint8_t i = 0; i < alarmCount_; i++) {
+    if (strcmp(alarms_[i].id, id) == 0) return &alarms_[i];
+  }
+  return nullptr;
+}
+
 const Song& Schedule::songFor(int8_t index) const {
   if (index >= 0 && index < songCount_) return songs_[index];
   return fallback_;

@@ -30,6 +30,8 @@ class Schedule {
   // Earliest alarm that's due: at <= now, at > lastFiredAt, and still inside
   // its ring window (so one noticed late still rings for what's left).
   const Alarm* due(uint32_t nowUtc, uint32_t lastFiredAt) const;
+  // The alarm with this id in the current copy, or nullptr.
+  const Alarm* find(const char* id) const;
   const Song& songFor(int8_t index) const;
   unsigned long pollMs() const { return pollMs_; }
   bool hasData() const { return hasData_; }

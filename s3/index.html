@@ -63,7 +63,7 @@
         <div id="clock-date" class="hint"></div>
       </div>
       <div id="clock-state" class="card clock-state"></div>
-      <button id="clock-stop" class="stop active big hidden">Stop ringing</button>
+      <button id="clock-stop" class="stop big">Stop ringing</button>
       <h3 id="snooze-heading">Snooze</h3>
       <div class="snooze-grid">
         <button type="button" data-snooze="5">5 min</button>
@@ -115,7 +115,7 @@
       </div>
       <p id="history-count" class="hint"></p>
       <div id="history-list"></div>
-      <p class="hint">Every alarm (including snoozes) is recorded once its time passes, with how it ended. The clock reports ringing about 10 seconds in, so one stopped sooner shows as "Not reported".</p>
+      <p class="hint">Every alarm (including snoozes) is recorded once its time passes, with how it ended. The clock reports ringing just before the first note, so "Not reported" means it never rang (offline, or off at the time).</p>
     </section>
 
     <section id="tab-settings" class="tab hidden">
@@ -130,6 +130,7 @@
         <p class="hint">Changes on this site reach the clock on its next check-in. While ringing it checks every 10 seconds.</p>
         <button type="submit">Save settings</button>
       </form>
+      <p id="device-info" class="hint"></p>
       <button id="logout" class="link">Log out</button>
     </section>
   </div>

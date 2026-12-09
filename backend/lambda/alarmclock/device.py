@@ -39,6 +39,10 @@ GRACE_SECONDS = 120
 DEVICE_MAX_ALARMS = 16
 DEVICE_MAX_SONGS = 4
 COMMAND_TTL_SECONDS = 10 * 60
+# While ringing the board checks in at least every 60 s (RINGING_MAX_GAP_MS in
+# config.h, plus an 8 s HTTP timeout). A "ringing" report older than this means
+# the board went quiet (crashed, rebooted, lost Wi-Fi), so it can't be trusted.
+RINGING_STALE_SECONDS = 90
 # How far back a check-in looks for alarms that came due since the previous
 # one, for the history. The clock caches 36 h, so it can't ring older ones.
 MAX_DUE_LOOKBACK_SECONDS = WINDOW_SECONDS
@@ -191,6 +195,14 @@ def command_route(event, phone, body):
     return format_response(event=event, http_code=200, body="Sent, the clock picks it up on its next check-in")
 
 
+def _confirmed_ringing(state, now):
+    """The alarm the board says is ringing, if it said so recently enough to believe."""
+    last_seen = state.get("last_seen")
+    if state.get("ringing") and last_seen and now - last_seen <= RINGING_STALE_SECONDS:
+        return state["ringing"]
+    return None
+
+
 def _is_online(state, settings, now):
     # While ringing the board checks in every few seconds; otherwise every
     # poll_seconds. Three missed polls = call it offline.
@@ -204,6 +216,10 @@ def status_route(event, phone, body):
     settings = get_settings()
     state = public(get_device_state())
     state.pop("pending_command", None)
+    # Last thing the board reported, even if it has since gone silent; the
+    # site shows "ringing" only from the confirmed value.
+    state["last_reported_ringing"] = state.get("ringing")
+    state["ringing"] = _confirmed_ringing(state, now)
     alarms, songs_by_id = upcoming_alarms(settings, now, 8 * 86400)
 
     def with_song_name(alarm):
@@ -235,7 +251,7 @@ def snooze_route(event, phone, body):
     now = int(time.time())
     settings = get_settings()
     state = get_device_state()
-    ringing_id = state.get("ringing") if _is_online(state, settings, now) else None
+    ringing_id = _confirmed_ringing(state, now)
 
     # Reuse the song of whatever is ringing (it may have started up to
     # max_ring minutes ago, so look back that far). Nothing ringing: random.
