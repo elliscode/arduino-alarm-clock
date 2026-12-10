@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="650" viewBox="0 0 800 650" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Alarm clock boot screen: what the status dots mean</title>
+<rect width="800" height="650" rx="16" fill="#f6f4ef"/>
+<text x="32" y="46" font-size="22" font-weight="700" fill="#1f1f24">Boot screen: what the dots mean</text>
+<text x="32" y="72" font-size="14" fill="#62626b">Shown as the clock sits on the nightstand: the LED matrix is mounted on its side.</text>
+<rect x="500" y="96" width="256" height="368" rx="12" fill="#17171b"/>
+<circle cx="558" cy="126" r="4" fill="#3b2b2b"/>
+<circle cx="558" cy="154" r="4" fill="#3b2b2b"/>
+<circle cx="558" cy="182" r="4" fill="#3b2b2b"/>
+<circle cx="558" cy="210" r="4" fill="#3b2b2b"/>
+<circle cx="558" cy="238" r="4" fill="#3b2b2b"/>
+<circle cx="558" cy="266" r="4" fill="#3b2b2b"/>
+<circle cx="558" cy="294" r="4" fill="#3b2b2b"/>
+<circle cx="558" cy="322" r="4" fill="#3b2b2b"/>
+<circle cx="558" cy="350" r="4" fill="#3b2b2b"/>
+<circle cx="558" cy="378" r="4" fill="#3b2b2b"/>
+<circle cx="558" cy="406" r="4" fill="#3b2b2b"/>
+<circle cx="558" cy="434" r="4" fill="#3b2b2b"/>
+<circle cx="586" cy="126" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="586" cy="154" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="586" cy="182" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="586" cy="210" r="4" fill="#3b2b2b"/>
+<circle cx="586" cy="238" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="586" cy="266" r="4" fill="#3b2b2b"/>
+<circle cx="586" cy="294" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="586" cy="322" r="4" fill="#3b2b2b"/>
+<circle cx="586" cy="350" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="586" cy="378" r="4" fill="#3b2b2b"/>
+<circle cx="586" cy="406" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="586" cy="434" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="614" cy="126" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="614" cy="154" r="4" fill="#3b2b2b"/>
+<circle cx="614" cy="182" r="4" fill="#3b2b2b"/>
+<circle cx="614" cy="210" r="4" fill="#3b2b2b"/>
+<circle cx="614" cy="238" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="614" cy="266" r="4" fill="#3b2b2b"/>
+<circle cx="614" cy="294" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="614" cy="322" r="4" fill="#3b2b2b"/>
+<circle cx="614" cy="350" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="614" cy="378" r="4" fill="#3b2b2b"/>
+<circle cx="614" cy="406" r="4" fill="#3b2b2b"/>
+<circle cx="614" cy="434" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="642" cy="126" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="642" cy="154" r="4" fill="#3b2b2b"/>
+<circle cx="642" cy="182" r="4" fill="#3b2b2b"/>
+<circle cx="642" cy="210" r="4" fill="#3b2b2b"/>
+<circle cx="642" cy="238" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="642" cy="266" r="4" fill="#3b2b2b"/>
+<circle cx="642" cy="294" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="642" cy="322" r="4" fill="#3b2b2b"/>
+<circle cx="642" cy="350" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="642" cy="378" r="4" fill="#3b2b2b"/>
+<circle cx="642" cy="406" r="4" fill="#3b2b2b"/>
+<circle cx="642" cy="434" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="670" cy="126" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="670" cy="154" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="670" cy="182" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="670" cy="210" r="4" fill="#3b2b2b"/>
+<circle cx="670" cy="238" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="670" cy="266" r="4" fill="#3b2b2b"/>
+<circle cx="670" cy="294" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="670" cy="322" r="4" fill="#3b2b2b"/>
+<circle cx="670" cy="350" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="670" cy="378" r="4" fill="#3b2b2b"/>
+<circle cx="670" cy="406" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="670" cy="434" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="698" cy="126" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="698" cy="154" r="4" fill="#3b2b2b"/>
+<circle cx="698" cy="182" r="4" fill="#3b2b2b"/>
+<circle cx="698" cy="210" r="4" fill="#3b2b2b"/>
+<circle cx="698" cy="238" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="698" cy="266" r="4" fill="#3b2b2b"/>
+<circle cx="698" cy="294" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="698" cy="322" r="4" fill="#3b2b2b"/>
+<circle cx="698" cy="350" r="4" fill="#3b2b2b"/>
+<circle cx="698" cy="378" r="4" fill="#3b2b2b"/>
+<circle cx="698" cy="406" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="698" cy="434" r="4" fill="#3b2b2b"/>
+<circle cx="726" cy="126" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="726" cy="154" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="726" cy="182" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="726" cy="210" r="4" fill="#3b2b2b"/>
+<circle cx="726" cy="238" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="726" cy="266" r="4" fill="#3b2b2b"/>
+<circle cx="726" cy="294" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="726" cy="322" r="4" fill="#3b2b2b"/>
+<circle cx="726" cy="350" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="726" cy="378" r="4" fill="#3b2b2b"/>
+<circle cx="726" cy="406" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="726" cy="434" r="8" fill="#ff4b3a" opacity="0.55"/>
+<circle cx="530" cy="126" r="12" fill="none" stroke="#ffd166" stroke-width="2"/>
+<circle cx="530" cy="126" r="8" fill="#ff4b3a"/>
+<circle cx="530" cy="154" r="4" fill="#3b2b2b"/>
+<circle cx="530" cy="182" r="12" fill="none" stroke="#ffd166" stroke-width="2"/>
+<circle cx="530" cy="182" r="8" fill="#ff4b3a"/>
+<circle cx="530" cy="210" r="4" fill="#3b2b2b"/>
+<circle cx="530" cy="238" r="12" fill="none" stroke="#ffd166" stroke-width="2"/>
+<circle cx="530" cy="238" r="8" fill="#ff4b3a"/>
+<circle cx="530" cy="266" r="4" fill="#3b2b2b"/>
+<circle cx="530" cy="294" r="12" fill="none" stroke="#ffd166" stroke-width="2"/>
+<circle cx="530" cy="294" r="8" fill="#ff4b3a"/>
+<circle cx="530" cy="322" r="4" fill="#3b2b2b"/>
+<circle cx="530" cy="350" r="12" fill="none" stroke="#ffd166" stroke-width="2"/>
+<circle cx="530" cy="350" r="8" fill="#ff4b3a"/>
+<circle cx="530" cy="378" r="12" fill="none" stroke="#ffd166" stroke-width="2"/>
+<circle cx="530" cy="378" r="8" fill="#ff4b3a"/>
+<circle cx="530" cy="406" r="12" fill="none" stroke="#ffd166" stroke-width="2"/>
+<circle cx="530" cy="406" r="8" fill="#ff4b3a"/>
+<circle cx="530" cy="434" r="12" fill="none" stroke="#ffd166" stroke-width="2"/>
+<circle cx="530" cy="434" r="8" fill="#ff4b3a"/>
+<text x="642" y="486" font-size="12" fill="#62626b" text-anchor="middle">logo (dimmed here)</text>
+<line x1="448" y1="126" x2="516" y2="126" stroke="#b9b6ae" stroke-width="1.5"/>
+<text x="440" y="124" font-size="16" font-weight="700" fill="#1f1f24" text-anchor="end">Wi-Fi module</text>
+<text x="440" y="142" font-size="13" fill="#62626b" text-anchor="end">the board can talk to its Wi-Fi chip</text>
+<line x1="448" y1="182" x2="516" y2="182" stroke="#b9b6ae" stroke-width="1.5"/>
+<text x="440" y="180" font-size="16" font-weight="700" fill="#1f1f24" text-anchor="end">Wi-Fi</text>
+<text x="440" y="198" font-size="13" fill="#62626b" text-anchor="end">joined your network</text>
+<line x1="448" y1="238" x2="516" y2="238" stroke="#b9b6ae" stroke-width="1.5"/>
+<text x="440" y="236" font-size="16" font-weight="700" fill="#1f1f24" text-anchor="end">Internet time (NTP)</text>
+<text x="440" y="254" font-size="13" fill="#62626b" text-anchor="end">got the time from a time server</text>
+<line x1="448" y1="294" x2="516" y2="294" stroke="#b9b6ae" stroke-width="1.5"/>
+<text x="440" y="292" font-size="16" font-weight="700" fill="#1f1f24" text-anchor="end">Server check-in</text>
+<text x="440" y="310" font-size="13" fill="#62626b" text-anchor="end">reached the alarm server (also gives the time)</text>
+<path d="M516,340 H508 V444 H516" fill="none" stroke="#b9b6ae" stroke-width="1.5"/>
+<line x1="448" y1="392.0" x2="508" y2="392.0" stroke="#b9b6ae" stroke-width="1.5"/>
+<text x="440" y="372.0" font-size="16" font-weight="700" fill="#1f1f24" text-anchor="end">Reboot countdown</text>
+<text x="440" y="390.0" font-size="13" fill="#62626b" text-anchor="end">one more dot every 30 s without the time;</text>
+<text x="440" y="407.0" font-size="13" fill="#62626b" text-anchor="end">the first lights right away.</text>
+<text x="440" y="424.0" font-size="13" fill="#62626b" text-anchor="end">All 4 lit = it reboots itself at 2 min.</text>
+<text x="32" y="524" font-size="15" font-weight="700" fill="#1f1f24">Each of the top four dots:</text>
+<rect x="32" y="542" width="34" height="34" rx="8" fill="#17171b"/>
+<circle cx="49" cy="559" r="4" fill="#3b2b2b"/>
+<text x="76" y="556" font-size="14" font-weight="700" fill="#1f1f24">Off</text>
+<text x="76" y="573" font-size="13" fill="#62626b">not started</text>
+<rect x="222" y="542" width="34" height="34" rx="8" fill="#17171b"/>
+<circle cx="239" cy="559" r="8" fill="#ff4b3a"><animate attributeName="opacity" values="1;0" dur="1s" calcMode="discrete" repeatCount="indefinite"/></circle>
+<text x="266" y="556" font-size="14" font-weight="700" fill="#1f1f24">Slow blink</text>
+<text x="266" y="573" font-size="13" fill="#62626b">trying</text>
+<rect x="412" y="542" width="34" height="34" rx="8" fill="#17171b"/>
+<circle cx="429" cy="559" r="8" fill="#ff4b3a"><animate attributeName="opacity" values="1;0" dur="0.25s" calcMode="discrete" repeatCount="indefinite"/></circle>
+<text x="456" y="556" font-size="14" font-weight="700" fill="#1f1f24">Fast blink</text>
+<text x="456" y="573" font-size="13" fill="#62626b">failed, retrying</text>
+<rect x="602" y="542" width="34" height="34" rx="8" fill="#17171b"/>
+<circle cx="619" cy="559" r="8" fill="#ff4b3a"></circle>
+<text x="646" y="556" font-size="14" font-weight="700" fill="#1f1f24">Solid</text>
+<text x="646" y="573" font-size="13" fill="#62626b">done</text>
+<text x="32" y="610" font-size="13" fill="#62626b">The server is tried first; NTP starts after it, so NTP may still be off or blinking when the clock appears.</text>
+<text x="32" y="629" font-size="13" fill="#62626b">Once the clock has the time, this screen stays up 3 s (change it in Settings), then the clock appears.</text>
+</svg>

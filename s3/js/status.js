@@ -36,6 +36,7 @@ async function refreshStatus() {
   stop.classList.toggle('active', Boolean(device.ringing));
   document.getElementById('device-info').textContent =
     device.firmware ? `Clock firmware ${device.firmware}` : 'Clock firmware: not reported yet';
+  renderBootLog(device.boot_log);
 
   const nextEl = document.getElementById('next-alarm');
   if (next) {
@@ -44,6 +45,30 @@ async function refreshStatus() {
     nextEl.textContent = 'No alarms in the next week';
   }
   renderClockStatus();
+}
+
+function bootSeconds(ms) {
+  return ms ? `${(ms / 1000).toFixed(1)} s` : 'never';
+}
+
+// One row per boot, newest first (the board sends them oldest first).
+function renderBootLog(log) {
+  const box = document.getElementById('boot-log');
+  box.innerHTML = '';
+  if (!log || !log.length) {
+    box.append(el('p', { class: 'hint' }, 'No boot records yet (needs firmware 2.1.1).'));
+    return;
+  }
+  const head = el('tr', {}, ...['Boot', 'Reason', 'Wi-Fi', 'Clock set', 'NTP', 'NTP fails', 'Check-in fails'].map(t => el('th', {}, t)));
+  const rows = log.slice().reverse().map(b => el('tr', {},
+    el('td', {}, `#${b.boot}`),
+    el('td', {}, b.reason),
+    el('td', {}, bootSeconds(b.wifi_ms)),
+    el('td', { class: b.time_ms ? '' : 'error' }, bootSeconds(b.time_ms)),
+    el('td', {}, b.ntp_ms ? bootSeconds(b.ntp_ms) : '–'),
+    el('td', {}, String(b.ntp_fails)),
+    el('td', {}, b.sync_fails ? `${b.sync_fails} (last error ${b.sync_error})` : '0')));
+  box.append(el('table', {}, el('thead', {}, head), el('tbody', {}, ...rows)));
 }
 
 function startStatusPolling() {

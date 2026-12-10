@@ -7,6 +7,8 @@ DEFAULTS = {
     "timezone": "America/New_York",
     "max_ring_minutes": 20,
     "poll_seconds": 300,
+    # How long the clock keeps its boot status screen up after getting the time.
+    "boot_screen_seconds": 3,
 }
 
 
@@ -33,7 +35,11 @@ def save_settings_route(event, phone, body):
             return format_response(event=event, http_code=400, body="Unknown time zone")
         settings["timezone"] = str(incoming["timezone"])
 
-    for field, low, high in (("max_ring_minutes", 1, 60), ("poll_seconds", 30, 3600)):
+    for field, low, high in (
+        ("max_ring_minutes", 1, 60),
+        ("poll_seconds", 30, 3600),
+        ("boot_screen_seconds", 1, 60),
+    ):
         if field in incoming:
             try:
                 value = int(incoming[field])

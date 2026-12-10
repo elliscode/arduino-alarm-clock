@@ -139,6 +139,17 @@ class DeviceSyncTest(unittest.TestCase):
         _, body, _ = self.sync()
         self.assertNotIn("default_song", body)
 
+    def test_boot_screen_seconds_setting(self):
+        _, body, _ = self.post("/settings/get")
+        self.assertEqual(body["settings"]["boot_screen_seconds"], 3)
+        self.assertEqual(self.sync()[1]["boot_hold"], 3)
+        for bad in (0, 61, "soon"):
+            self.assertEqual(self.post("/settings/save", {"settings": {"boot_screen_seconds": bad}})[0], 400)
+        status, body, _ = self.post("/settings/save", {"settings": {"boot_screen_seconds": 10}})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["settings"]["boot_screen_seconds"], 10)
+        self.assertEqual(self.sync()[1]["boot_hold"], 10)
+
     def test_bad_key(self):
         self.assertEqual(call("/device/sync", {"device_key": "wrong"}, origin=None)[0], 403)
 
@@ -250,3 +261,64 @@ class SnoozeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BootLogTest(unittest.TestCase):
+    def setUp(self):
+        fakes.install()
+        self.cookie, self.csrf = login()
+
+    def sync(self, **extra):
+        return call("/device/sync", {"device_key": "test-device-key", "firmware": "2.1.1", **extra}, origin=None)
+
+    def status(self):
+        return call("/status", {"csrf": self.csrf}, cookie=self.cookie)[1]["device"]
+
+    def test_boot_log_stored_and_shown(self):
+        record = {
+            "boot": 7,
+            "reason": "no_time",
+            "modem_ms": 120,
+            "wifi_ms": 4100,
+            "ntp_ms": 0,
+            "sync_ms": 5200,
+            "time_ms": 5200,
+            "ntp_fails": 3,
+            "sync_fails": 0,
+            "sync_error": -3,
+        }
+        status, _, _ = self.sync(boot_count=7, boot_log=[record])
+        self.assertEqual(status, 200)
+        device = self.status()
+        self.assertEqual(device["boot_count"], 7)
+        self.assertEqual(device["boot_log"], [record])
+        self.assertIn("boot_log_at", device)
+
+    def test_missing_boot_log_keeps_the_last_one(self):
+        self.sync(boot_count=2, boot_log=[{"boot": 2, "reason": "unknown"}])
+        self.sync()
+        self.assertEqual(self.status()["boot_log"][0]["boot"], 2)
+
+    def test_malformed_boot_log_is_cleaned(self):
+        status, _, _ = self.sync(
+            boot_count="lots",
+            boot_log=[
+                "junk",
+                {"boot": 0},
+                {"boot": 3, "reason": "<script>", "wifi_ms": "soon", "ntp_fails": True, "extra": 1},
+            ],
+        )
+        self.assertEqual(status, 200)
+        device = self.status()
+        self.assertIsNone(device["boot_count"])
+        [entry] = device["boot_log"]
+        self.assertEqual(entry["boot"], 3)
+        self.assertEqual(entry["reason"], "unknown")
+        self.assertEqual(entry["wifi_ms"], 0)
+        self.assertEqual(entry["ntp_fails"], 0)
+        self.assertNotIn("extra", entry)
+
+    def test_boot_log_not_a_list_is_ignored(self):
+        status, _, _ = self.sync(boot_log={"boot": 1})
+        self.assertEqual(status, 200)
+        self.assertNotIn("boot_log", self.status())

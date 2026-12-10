@@ -6,6 +6,7 @@ needs for the next 36 hours, already resolved to UTC epochs, so the firmware
 never has to know about time zones, DST, rules or overrides.
 """
 
+import json
 import time
 import traceback
 from datetime import date, datetime, timedelta
@@ -31,10 +32,11 @@ from .utils import (
 )
 
 WINDOW_SECONDS = 36 * 60 * 60
-# Include alarms that just passed, so one added at the last second (or a sync
-# that lands a moment late) still rings. The board never rings anything older
-# than its own boot time, so this can't cause a ring on power-up.
-GRACE_SECONDS = 120
+# Include alarms that just passed, so one added at the last second, a sync that
+# lands a moment late, or one that came due while the board was rebooting still
+# rings. The board remembers (in EEPROM) the last alarm it rang, so this can't
+# make one ring twice. Must match BOOT_CATCHUP_S in arduino/alarm-clock/config.h.
+GRACE_SECONDS = 10 * 60
 # Must match MAX_ALARMS / MAX_SONGS in arduino/alarm-clock/config.h.
 DEVICE_MAX_ALARMS = 16
 DEVICE_MAX_SONGS = 4
@@ -46,6 +48,42 @@ RINGING_STALE_SECONDS = 90
 # How far back a check-in looks for alarms that came due since the previous
 # one, for the history. The clock caches 36 h, so it can't ring older ones.
 MAX_DUE_LOOKBACK_SECONDS = WINDOW_SECONDS
+
+
+# The board's boot records (arduino/alarm-clock/bootlog.cpp), sent with the
+# first check-ins after each boot.
+BOOT_LOG_INT_FIELDS = (
+    "boot",
+    "modem_ms",
+    "wifi_ms",
+    "ntp_ms",
+    "sync_ms",
+    "time_ms",
+    "ntp_fails",
+    "sync_fails",
+    "sync_error",
+)
+BOOT_REASONS = ("unknown", "no_time", "stale_sync")
+BOOT_LOG_MAX = 16
+
+
+def clean_boot_log(raw):
+    """The boot_log the board sent, reduced to known fields; None if it sent none."""
+    if not isinstance(raw, list):
+        return None
+    out = []
+    for record in raw[:BOOT_LOG_MAX]:
+        if not isinstance(record, dict):
+            continue
+        entry = {}
+        for field in BOOT_LOG_INT_FIELDS:
+            value = record.get(field)
+            entry[field] = value if isinstance(value, int) and not isinstance(value, bool) else 0
+        if entry["boot"] <= 0:
+            continue
+        entry["reason"] = record.get("reason") if record.get("reason") in BOOT_REASONS else "unknown"
+        out.append(entry)
+    return out
 
 
 def get_device_state():
@@ -144,6 +182,13 @@ def sync_route(event):
             "next_alarm_at": next((a["at"] for a in alarms if a["at"] > now), None),
         }
     )
+    boot_log = clean_boot_log(body.get("boot_log"))
+    if boot_log is not None:
+        boot_count = body.get("boot_count")
+        state["boot_count"] = boot_count if isinstance(boot_count, int) and not isinstance(boot_count, bool) else None
+        state["boot_log"] = boot_log
+        state["boot_log_at"] = now
+        print(json.dumps({"log_type": "boot", "boot_count": state["boot_count"], "boot_log": boot_log}))
     put_item(state)
 
     try:
@@ -166,6 +211,7 @@ def sync_route(event):
             "songs": device_songs,
             "command": out_command,
             "poll": settings["poll_seconds"],
+            "boot_hold": settings["boot_screen_seconds"],
         },
     )
 

@@ -38,6 +38,12 @@ The server does all the scheduling work. It combines your rules and overrides wi
 - **DST and time zones** are handled automatically.
 - **Limits and fallbacks**: alarms stop after a maximum ring time (default 20 minutes). If the clock was offline at alarm time, it rings for whatever is left of the window once it notices.
 
+## Boot screen
+
+While the clock is starting up, it shows the logo with a column of status dots down the left edge. Once it has the time, the clock face replaces them. If it still has no time after 2 minutes, it reboots itself. Every boot is recorded and shown on the site under **Settings → Recent boots**.
+
+![Boot screen status dots: Wi-Fi module, Wi-Fi, NTP time, server check-in, and the reboot countdown](docs/boot-status.svg)
+
 ## Hardware
 
 - Arduino UNO R4 WiFi

@@ -5,10 +5,11 @@
 // The clock is mounted rotated, so the digits are drawn sideways.
 // Combine one glyph per position with | to build a time frame.
 
+// "Ellis" on rows 0-5; row 7 is left for the boot status dots (display.cpp).
 const uint32_t boot_screen[] = 	{
-		0xeab8a,
-		0x2eab8a98,
-		0xa9eab000
+		0xeab8a2ea,
+		0xb8a98a9e,
+		0xab000000
 };
 
 const uint32_t colon[] = {

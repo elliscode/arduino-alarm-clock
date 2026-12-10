@@ -108,6 +108,12 @@ label.inline { display: flex; gap: 8px; align-items: center; }
 .stop { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 .stop.active { background: var(--danger); color: #fff; font-weight: 700; padding: 14px 24px; }
 
+.boot-log { overflow-x: auto; }
+.boot-log table { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.boot-log th, .boot-log td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.boot-log th { color: var(--muted); font-weight: 600; }
+.boot-log td.error { color: var(--danger); }
+
 /* Tabs */
 .tabs { display: flex; gap: 4px; margin: 16px 0 8px; border-bottom: 1px solid var(--line); }
 .tabs button { background: none; color: var(--muted); border-radius: 8px 8px 0 0; }

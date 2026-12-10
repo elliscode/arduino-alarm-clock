@@ -16,7 +16,7 @@ static WiFiSSLClient tls;
 
 void Schedule::begin() { loadFallbackSong(fallback_); }
 
-SyncResult Schedule::sync(const char* ringingId) {
+SyncResult Schedule::sync(const char* ringingId, const BootLog* bootLog) {
   SyncResult result;
 
   JsonDocument request;
@@ -26,6 +26,10 @@ SyncResult Schedule::sync(const char* ringingId) {
     request["ringing"] = ringingId;
   } else {
     request["ringing"] = nullptr;
+  }
+  if (bootLog) {
+    request["boot_count"] = bootLog->bootCount();
+    bootLog->toJson(request["boot_log"].to<JsonArray>());
   }
   String body;
   serializeJson(request, body);
@@ -38,6 +42,7 @@ SyncResult Schedule::sync(const char* ringingId) {
     LOG("Sync connect failed: ");
     LOGLN(err);
     http.stop();
+    result.error = err;
     return result;
   }
   int status = http.responseStatusCode();
@@ -45,6 +50,7 @@ SyncResult Schedule::sync(const char* ringingId) {
     LOG("Sync HTTP status ");
     LOGLN(status);
     http.stop();
+    result.error = status;
     return result;
   }
   // responseBody() de-chunks if API Gateway sends chunked encoding. The body
@@ -58,6 +64,7 @@ SyncResult Schedule::sync(const char* ringingId) {
   if (jsonErr) {
     LOG("Sync JSON error: ");
     LOGLN(jsonErr.c_str());
+    result.error = SYNC_ERR_JSON;
     return result;
   }
 
@@ -79,6 +86,8 @@ SyncResult Schedule::sync(const char* ringingId) {
   }
 
   pollMs_ = (unsigned long)(doc["poll"] | (DEFAULT_POLL_MS / 1000UL)) * 1000UL;
+  unsigned long holdS = doc["boot_hold"] | (BOOT_SCREEN_HOLD_MS / 1000UL);
+  bootHoldMs_ = constrain(holdS, 1UL, 60UL) * 1000UL;
   hasData_ = true;
 
   result.ok = true;

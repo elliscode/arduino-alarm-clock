@@ -10,9 +10,23 @@
 static WiFiUDP udp;
 static NTPClient ntp(udp);
 
-void Timekeeper::begin() {
-  utcOffset_ = DEFAULT_UTC_OFFSET_S;
-  ntp.begin();
+// The UDP socket isn't opened in begin(): that runs before Wi-Fi is up and
+// right as the module is being reset, and if opening fails then, NTPClient's
+// forceUpdate() never retries it. So it's opened on the first tick with the
+// network up, and reopened after a few failures in a row.
+void Timekeeper::begin() { utcOffset_ = DEFAULT_UTC_OFFSET_S; }
+
+Stage Timekeeper::ntpStage() const {
+  if (fromNtp_) return STAGE_DONE;
+  if (ntpFailsInARow_ > 0) return STAGE_RETRYING;
+  return udpOpen_ ? STAGE_TRYING : STAGE_IDLE;
+}
+
+void Timekeeper::resetNtp() {
+  if (udpOpen_) ntp.end();
+  udpOpen_ = false;
+  ntpAttempted_ = false;  // retry on the next tick
+  ntpFailsInARow_ = 0;
 }
 
 void Timekeeper::tick(bool allowNetwork) {
@@ -23,6 +37,17 @@ void Timekeeper::tick(bool allowNetwork) {
   ntpAttempted_ = true;
   lastNtpAttempt_ = now;
 
+  if (ntpFailsInARow_ >= NTP_REOPEN_AFTER_FAILS) {
+    LOGLN("Reopening NTP socket");
+    ntp.end();
+    udpOpen_ = false;
+    ntpFailsInARow_ = 0;
+  }
+  if (!udpOpen_) {
+    ntp.begin();
+    udpOpen_ = true;
+  }
+
   if (ntp.forceUpdate() && ntp.getEpochTime() > 1700000000UL) {
     uint32_t epoch = ntp.getEpochTime();
     if (set_) {
@@ -31,8 +56,13 @@ void Timekeeper::tick(bool allowNetwork) {
     }
     setEpoch(epoch);
     fromNtp_ = true;
+    if (!ntpEverOk_) ntpFirstOkAt_ = max(millis(), 1UL);
+    ntpEverOk_ = true;
+    ntpFailsInARow_ = 0;
   } else {
     LOGLN("NTP update failed");
+    ntpFailsInARow_++;
+    ntpTotalFails_++;
     // Retry sooner than the full refresh interval.
     fromNtp_ = false;
   }
@@ -52,5 +82,6 @@ void Timekeeper::setFromServer(uint32_t epoch) {
 void Timekeeper::setEpoch(uint32_t epoch) {
   epochAtSync_ = epoch;
   millisAtSync_ = millis();
+  if (!set_) firstSetAt_ = max(millis(), 1UL);
   set_ = true;
 }

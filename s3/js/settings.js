@@ -13,6 +13,7 @@ function renderSettings() {
   tz.value = s.timezone;
   document.getElementById('max-ring').value = s.max_ring_minutes;
   document.getElementById('poll').value = s.poll_seconds;
+  document.getElementById('boot-hold').value = s.boot_screen_seconds;
 }
 
 document.getElementById('settings-form').addEventListener('submit', async (event) => {
@@ -22,6 +23,7 @@ document.getElementById('settings-form').addEventListener('submit', async (event
       timezone: document.getElementById('timezone').value,
       max_ring_minutes: Number(document.getElementById('max-ring').value),
       poll_seconds: Number(document.getElementById('poll').value),
+      boot_screen_seconds: Number(document.getElementById('boot-hold').value),
     },
   });
   if (!result.ok) return showMessage(result.body.message);

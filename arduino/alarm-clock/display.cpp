@@ -34,7 +34,32 @@ void Display::begin() {
   }
 }
 
-void Display::showBoot() { load(boot_screen); }
+// Row 7 under the logo, while booting:
+//   col 0 module answering, col 2 Wi-Fi joined, col 4 NTP time, col 6 server
+//   check-in: off = not started, slow blink = trying, fast blink = last try
+//   failed, solid = done. The check-in is tried first; NTP starts after it as
+//   a backup, so NTP is often still off or blinking when the time is set.
+//   cols 8-11: countdown to the automatic reboot, one dot per quarter.
+// WiFi.begin() and the network calls block for seconds, which freezes the
+// blinking: a dot stuck mid-blink means the board is inside one of those.
+static bool stageLit(Stage stage) {
+  switch (stage) {
+    case STAGE_TRYING: return (millis() / 500) % 2 == 0;    // ~1 Hz
+    case STAGE_RETRYING: return (millis() / 125) % 2 == 0;  // ~4 Hz
+    case STAGE_DONE: return true;
+    default: return false;
+  }
+}
+
+void Display::showBoot(const BootStatus& status) {
+  uint32_t frame[3] = {boot_screen[0], boot_screen[1], boot_screen[2]};
+  const Stage stages[4] = {status.modem, status.wifi, status.ntp, status.sync};
+  for (int i = 0; i < 4; i++) {
+    if (stageLit(stages[i])) setPixel(frame, 7, i * 2);
+  }
+  for (int i = 0; i < status.rebootQuarters && i < 4; i++) setPixel(frame, 7, 8 + i);
+  load(frame);
+}
 
 void Display::showTime(uint32_t localEpoch, bool offline) {
   uint32_t secondsToday = localEpoch % 86400UL;
